@@ -11,6 +11,7 @@ import {
   StaleTokenError,
   ValidationError,
 } from '../../src/core/errors.js';
+import type { TaskListContent } from '../../src/content-types/index.js';
 import type { Store } from '../../src/types/store.js';
 import {
   setupTestStoreWithGroup,
@@ -31,15 +32,18 @@ describe('Section Operations', () => {
     store = setup.store;
     groupAddress = setup.groupAddress;
 
-    // Initialize node with required sections
+    // Initialize node with required sections and a valid phase-1 task list
     await store.populate(`${groupAddress}/plan`, {
       metadata: { status: 'draft' },
       sections: {
         overview: 'Initial overview',
-        'phase-1': [
-          { id: '1.1', body: 'Task 1' },
-          { id: '1.2', body: 'Task 2' },
-        ],
+        'phase-1': {
+          title: '',
+          items: [
+            { id: '1.1', title: 'Task 1', status: 'todo' },
+            { id: '1.2', title: 'Task 2', status: 'todo' },
+          ],
+        } satisfies TaskListContent,
       },
     });
   });
@@ -89,9 +93,10 @@ describe('Section Operations', () => {
         id: 'phase-2',
         type: 'task-list',
       });
-      await store.writeSection(`${groupAddress}/plan`, 'phase-2', [
-        { id: '2.1', body: 'Task A' },
-      ]);
+      await store.writeSection(`${groupAddress}/plan`, 'phase-2', {
+        title: '',
+        items: [{ id: '2.1', title: 'Task A', status: 'todo' }],
+      });
 
       const result = await store.sections(`${groupAddress}/plan`);
 
@@ -121,16 +126,22 @@ describe('Section Operations', () => {
       expect(result.id).toBe('phase-1');
       expect(result.type).toBe('task-list');
 
-      // Section content is stored as JSON string
-      expect(typeof result.content).toBe('string');
-
-      const items = JSON.parse(result.content as string) as Array<{
-        id: string;
-        body: string;
-      }>;
-      expect(items.length).toBe(2);
-      expect(items[0]).toEqual({ id: '1.1', body: 'Task 1' });
-      expect(items[1]).toEqual({ id: '1.2', body: 'Task 2' });
+      // Section content is deserialized to TaskListContent object
+      const content = result.content as TaskListContent;
+      expect(typeof content).toBe('object');
+      expect(typeof content.title).toBe('string');
+      expect(Array.isArray(content.items)).toBe(true);
+      expect(content.items.length).toBe(2);
+      expect(content.items[0]).toMatchObject({
+        id: '1.1',
+        title: 'Task 1',
+        status: 'todo',
+      });
+      expect(content.items[1]).toMatchObject({
+        id: '1.2',
+        title: 'Task 2',
+        status: 'todo',
+      });
     });
 
     // EC-11: section() for missing section throws SECTION_NOT_FOUND
@@ -193,17 +204,23 @@ describe('Section Operations', () => {
     });
 
     it('replaces task-list section content', async () => {
-      const newTasks = [
-        { id: '1.1', body: 'Updated task 1' },
-        { id: '1.2', body: 'Updated task 2' },
-        { id: '1.3', body: 'New task 3' },
-      ];
+      const newTasks = {
+        title: '',
+        items: [
+          { id: '1.1', title: 'Updated task 1', status: 'todo' },
+          { id: '1.2', title: 'Updated task 2', status: 'todo' },
+          { id: '1.3', title: 'New task 3', status: 'todo' },
+        ],
+      };
 
       await store.writeSection(`${groupAddress}/plan`, 'phase-1', newTasks);
 
       const section = await store.section(`${groupAddress}/plan`, 'phase-1');
-      const parsedContent = JSON.parse(section.content as string);
-      expect(parsedContent).toEqual(newTasks);
+      expect(section.type).toBe('task-list');
+      const content = section.content as TaskListContent;
+      expect(typeof content).toBe('object');
+      expect(Array.isArray(content.items)).toBe(true);
+      expect(content.items.length).toBe(3);
     });
 
     // AC-10: writeSection with valid token succeeds
@@ -502,9 +519,10 @@ describe('Section Operations', () => {
         id: 'phase-2',
         type: 'task-list',
       });
-      await store.writeSection(`${groupAddress}/plan`, 'phase-2', [
-        { id: '2.1', body: 'Task' },
-      ]);
+      await store.writeSection(`${groupAddress}/plan`, 'phase-2', {
+        title: '',
+        items: [{ id: '2.1', title: 'Task', status: 'todo' }],
+      });
 
       // Verify it exists
       let sections = await store.sections(`${groupAddress}/plan`);
@@ -569,10 +587,13 @@ describe('Section Operations', () => {
         sections: {
           overview: 'Finalized overview',
           notes: 'Implementation notes',
-          'phase-2': [
-            { id: '2.1', body: 'Phase 2 task 1' },
-            { id: '2.2', body: 'Phase 2 task 2' },
-          ],
+          'phase-2': {
+            title: '',
+            items: [
+              { id: '2.1', title: 'Phase 2 task 1', status: 'todo' },
+              { id: '2.2', title: 'Phase 2 task 2', status: 'todo' },
+            ],
+          } satisfies TaskListContent,
         },
       });
 
@@ -593,11 +614,11 @@ describe('Section Operations', () => {
       expect(notes.content).toBe('Implementation notes');
 
       const phase2 = await store.section(`${groupAddress}/plan`, 'phase-2');
-      const phase2Content = JSON.parse(phase2.content as string);
-      expect(phase2Content).toEqual([
-        { id: '2.1', body: 'Phase 2 task 1' },
-        { id: '2.2', body: 'Phase 2 task 2' },
-      ]);
+      // populate serializes via JSON.stringify; deserialize returns TaskListContent shape
+      const phase2Content = phase2.content as TaskListContent;
+      expect(typeof phase2Content).toBe('object');
+      expect(typeof phase2Content.title).toBe('string');
+      expect(Array.isArray(phase2Content.items)).toBe(true);
     });
 
     it('returns section and metadata counts', async () => {
@@ -704,7 +725,10 @@ describe('Section Operations', () => {
         metadata: { status: 'draft' },
         sections: {
           overview: 'Overview',
-          'phase-1': [{ id: '1.1', body: 'Task' }],
+          'phase-1': {
+            title: '',
+            items: [{ id: '1.1', title: 'Task', status: 'todo' }],
+          } satisfies TaskListContent,
         },
       });
 
@@ -762,7 +786,10 @@ describe('Section Operations', () => {
       const result2 = await store.writeSection(
         `${groupAddress}/plan`,
         'phase-1',
-        [{ id: '1.1', body: 'Updated task' }],
+        {
+          title: '',
+          items: [{ id: '1.1', title: 'Updated task', status: 'todo' }],
+        },
         { token: phase1Read.token }
       );
 

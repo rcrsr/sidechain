@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 5 new content types: `collection`, `checklist`, `table`, `reference-list`, and `key-value`; each ships a `ContentType` object and item operation functions (`get`, `add`, `update`)
+- Content type registry activated with all 7 types (`text`, `task-list`, `collection`, `checklist`, `table`, `reference-list`, `key-value`); `getContentType()` and `listContentTypes()` now resolve all 7
+- Store dispatch integration: `writeSection`, `section`, `populate`, and `listContentTypes` delegate serialization and deserialization to the registered content type for the target section
+- Items dispatch integration: `item.get`, `item.add`, and `item.update` delegate to content-type-specific item operations instead of hardcoded task-list logic
+
 - Named group resolution with human-readable names instead of addresses; groups store metadata in `_meta.json` manifests (schema, name, client, creation timestamp)
 - Client orchestration for name-to-address resolution, duplicate detection, and recovery via `rebuildMappings()` method
 - Backend `GroupMeta` type and `readGroupMeta()` method with fallback to schema inference from slot files for backward compatibility
@@ -22,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Make `client` field mandatory in `Store.createGroup()` via `CreateGroupOptions` interface with 3-tier runtime validation (opts presence, client field presence, non-empty string); Session layer injects `clientId` automatically, CLI adds `--client` flag with 'cli' default, MCP adds client field with 'mcp' default, breaking change for direct Store callers
 - Extract duplicated patterns from `store.ts` (2,497 to 1,498 lines, -40%) and `mcp/index.ts` (1,054 to 293 lines, -72%)
 - Create constants module with 6 shared constants and error formatter handling 11 error types
 - Extract 3 store helpers: path resolution, section type resolution, token validation

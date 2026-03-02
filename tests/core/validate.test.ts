@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Sidechain } from '../../src/core/index.js';
 import { FilesystemBackend } from '../../src/backends/filesystem.js';
+import type { TaskListContent } from '../../src/content-types/index.js';
 import type { RawNode } from '../../src/types/backend.js';
 import type { SidechainConfig } from '../../src/types/config.js';
 import type { Store } from '../../src/types/store.js';
@@ -132,8 +133,14 @@ describe('Describe and Validate Operations', () => {
         sections: {
           overview: 'Test overview',
           goals: 'Test goals',
-          'phase-1': [{ id: '1.1', body: 'Task 1' }],
-          'phase-2': [{ id: '2.1', body: 'Task 2' }],
+          'phase-1': {
+            title: '',
+            items: [{ id: '1.1', title: 'Task 1', status: 'todo' }],
+          } satisfies TaskListContent,
+          'phase-2': {
+            title: '',
+            items: [{ id: '2.1', title: 'Task 2', status: 'todo' }],
+          } satisfies TaskListContent,
         },
       });
 
@@ -184,8 +191,14 @@ describe('Describe and Validate Operations', () => {
         sections: {
           overview: 'Overview text',
           goals: 'Goals text',
-          'phase-1': [{ id: '1.1', body: 'Task 1' }],
-          'phase-2': [{ id: '2.1', body: 'Task 2' }],
+          'phase-1': {
+            title: '',
+            items: [{ id: '1.1', title: 'Task 1', status: 'todo' }],
+          } satisfies TaskListContent,
+          'phase-2': {
+            title: '',
+            items: [{ id: '2.1', title: 'Task 2', status: 'todo' }],
+          } satisfies TaskListContent,
         },
       });
 
@@ -255,8 +268,14 @@ describe('Describe and Validate Operations', () => {
         sections: {
           overview: 'Overview text',
           goals: 'Goals text',
-          'phase-1': [{ id: '1.1', body: 'Task 1' }],
-          'phase-2': [{ id: '2.1', body: 'Task 2' }],
+          'phase-1': {
+            title: '',
+            items: [{ id: '1.1', title: 'Task 1', status: 'todo' }],
+          } satisfies TaskListContent,
+          'phase-2': {
+            title: '',
+            items: [{ id: '2.1', title: 'Task 2', status: 'todo' }],
+          } satisfies TaskListContent,
         },
       });
 
@@ -296,9 +315,18 @@ describe('Describe and Validate Operations', () => {
         sections: {
           overview: 'Overview text',
           goals: 'Goals text',
-          'phase-1': [{ id: '1.1', body: 'Task 1' }],
-          'phase-2': [{ id: '2.1', body: 'Task 2' }],
-          'phase-3': [{ id: '3.1', body: 'Task 3' }],
+          'phase-1': {
+            title: '',
+            items: [{ id: '1.1', title: 'Task 1', status: 'todo' }],
+          } satisfies TaskListContent,
+          'phase-2': {
+            title: '',
+            items: [{ id: '2.1', title: 'Task 2', status: 'todo' }],
+          } satisfies TaskListContent,
+          'phase-3': {
+            title: '',
+            items: [{ id: '3.1', title: 'Task 3', status: 'todo' }],
+          } satisfies TaskListContent,
         },
       });
 
@@ -314,7 +342,7 @@ describe('Describe and Validate Operations', () => {
         metadata: { 'schema-id': 'no-schema', someField: 'value' },
         sections: {
           'any-section': 'Any content',
-          'another-section': [{ id: '1', data: 'item' }],
+          'another-section': 'item data',
         },
       });
 
@@ -370,8 +398,14 @@ describe('Describe and Validate Operations', () => {
         sections: {
           overview: 'Overview text',
           goals: 'Goals text',
-          'phase-1': [{ id: '1.1', body: 'Task 1' }],
-          'phase-2': [{ id: '2.1', body: 'Task 2' }],
+          'phase-1': {
+            title: '',
+            items: [{ id: '1.1', title: 'Task 1', status: 'todo' }],
+          } satisfies TaskListContent,
+          'phase-2': {
+            title: '',
+            items: [{ id: '2.1', title: 'Task 2', status: 'todo' }],
+          } satisfies TaskListContent,
           // Optional 'notes' section omitted
         },
       });
@@ -391,8 +425,14 @@ describe('Describe and Validate Operations', () => {
         sections: {
           overview: 'Overview text',
           goals: 'Goals text',
-          'phase-1': [{ id: '1.1', body: 'Task 1' }],
-          'phase-2': [{ id: '2.1', body: 'Task 2' }],
+          'phase-1': {
+            title: '',
+            items: [{ id: '1.1', title: 'Task 1', status: 'todo' }],
+          } satisfies TaskListContent,
+          'phase-2': {
+            title: '',
+            items: [{ id: '2.1', title: 'Task 2', status: 'todo' }],
+          } satisfies TaskListContent,
         },
       });
 
@@ -454,8 +494,14 @@ describe('Describe and Validate Operations', () => {
         sections: {
           overview: 'Overview text',
           goals: 'Goals text',
-          'phase-1': [{ id: '1.1', body: 'Task 1' }],
-          'phase-2': [{ id: '2.1', body: 'Task 2' }],
+          'phase-1': {
+            title: '',
+            items: [{ id: '1.1', title: 'Task 1', status: 'todo' }],
+          } satisfies TaskListContent,
+          'phase-2': {
+            title: '',
+            items: [{ id: '2.1', title: 'Task 2', status: 'todo' }],
+          } satisfies TaskListContent,
           'extra-section': 'Extra content not in schema',
         },
       });

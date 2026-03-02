@@ -7,6 +7,7 @@
 
 import * as path from 'node:path';
 
+import { getContentType, listContentTypes } from '../content-types/registry.js';
 import { DEFAULT_NODE_EXTENSION } from '../shared/constants.js';
 import type { Backend, GroupMeta, RawNode, SlotDef } from '../types/backend.js';
 import type { SidechainConfig } from '../types/config.js';
@@ -21,7 +22,11 @@ import type {
   MetaResult,
   TokenOpts,
 } from '../types/metadata.js';
-import type { GroupSchema, NodeSchema } from '../types/schema.js';
+import type {
+  ContentTypeId,
+  GroupSchema,
+  NodeSchema,
+} from '../types/schema.js';
 import type {
   PopulateData,
   SectionResponse,
@@ -779,13 +784,31 @@ class StoreImpl implements Store, ControlPlane {
     // Determine section type
     const sectionType = resolveSectionType(nodeSchema, sectionId);
 
-    // Generate section token
+    // Look up content type and deserialize raw string (IR-24)
+    // EC-26: getContentType throws ValidationError for unknown types — let it propagate
+    const contentType = getContentType(sectionType as ContentTypeId);
+
+    // EC-25: wrap TypeError from deserialize as ValidationError
+    let deserialized: unknown;
+    try {
+      deserialized = contentType.deserialize(content);
+    } catch (err) {
+      if (err instanceof TypeError) {
+        throw new ValidationError(
+          path,
+          `Content type '${sectionType}': ${err.message}`
+        );
+      }
+      throw err;
+    }
+
+    // Token must use raw string, not deserialized content (IR-24)
     const sectionToken = generateSectionToken(content, this.tokenSalt);
 
     return {
       id: sectionId,
       type: sectionType,
-      content,
+      content: deserialized,
       token: sectionToken,
     };
   }
@@ -822,10 +845,30 @@ class StoreImpl implements Store, ControlPlane {
     // Token validation (EC-12, AC-10, AC-11)
     validateWriteToken(rawNode, opts, path, this.tokenSalt, sectionId);
 
-    // Update section content
-    // Content must be serialized to string for backend
-    const serializedContent =
-      typeof content === 'string' ? content : JSON.stringify(content);
+    // Resolve section type and look up content type (IR-23, EC-26)
+    const nodeSchemaId = rawNode.metadata['schema-id'];
+    if (typeof nodeSchemaId !== 'string') {
+      throw new ValidationError(path, `Missing schema-id in node metadata`);
+    }
+    const nodeSchema = this.registry.getSchema(nodeSchemaId) as NodeSchema;
+    const sectionType = resolveSectionType(nodeSchema, sectionId);
+    // EC-26: getContentType throws ValidationError for unknown types — let it propagate
+    const contentType = getContentType(sectionType as ContentTypeId);
+
+    // Serialize content via content type (IR-23)
+    // EC-24: wrap TypeError from serialize as ValidationError
+    let serializedContent: string;
+    try {
+      serializedContent = contentType.serialize(content);
+    } catch (err) {
+      if (err instanceof TypeError) {
+        throw new ValidationError(
+          path,
+          `Content type '${sectionType}': ${err.message}`
+        );
+      }
+      throw err;
+    }
 
     const updatedNode: RawNode = {
       metadata: rawNode.metadata,
@@ -1089,13 +1132,34 @@ class StoreImpl implements Store, ControlPlane {
       ? { ...rawNode.metadata, ...data.metadata }
       : rawNode.metadata;
 
-    // Serialize section content to strings for backend
+    // Get node schema (needed for section type resolution)
+    const nodeSchemaId = updatedMetadata['schema-id'];
+    if (typeof nodeSchemaId !== 'string') {
+      throw new ValidationError(path, `Missing schema-id in node metadata`);
+    }
+
+    const nodeSchema = this.registry.getSchema(nodeSchemaId) as NodeSchema;
+
+    // Serialize section content via content type registry (IR-25)
+    // EC-26: getContentType throws ValidationError for unknown types — let it propagate
+    // EC-24: wrap TypeError from serialize as ValidationError
     const serializedSections: Record<string, string> = {};
     for (const [sectionId, sectionContent] of Object.entries(data.sections)) {
-      serializedSections[sectionId] =
-        typeof sectionContent === 'string'
-          ? sectionContent
-          : JSON.stringify(sectionContent);
+      const sectionType = resolveSectionType(nodeSchema, sectionId);
+      const contentType = getContentType(sectionType as ContentTypeId);
+      let serialized: string;
+      try {
+        serialized = contentType.serialize(sectionContent);
+      } catch (err) {
+        if (err instanceof TypeError) {
+          throw new ValidationError(
+            path,
+            `Content type '${sectionType}': ${err.message}`
+          );
+        }
+        throw err;
+      }
+      serializedSections[sectionId] = serialized;
     }
 
     const updatedSections = {
@@ -1107,14 +1171,6 @@ class StoreImpl implements Store, ControlPlane {
       metadata: updatedMetadata,
       sections: updatedSections,
     };
-
-    // Get node schema
-    const nodeSchemaId = updatedMetadata['schema-id'];
-    if (typeof nodeSchemaId !== 'string') {
-      throw new ValidationError(path, `Missing schema-id in node metadata`);
-    }
-
-    const nodeSchema = this.registry.getSchema(nodeSchemaId) as NodeSchema;
 
     // AC-12: Validate complete result before committing
     validateMetadata(updatedMetadata, nodeSchema, path);
@@ -1365,9 +1421,7 @@ class StoreImpl implements Store, ControlPlane {
    * IR-39: listContentTypes()
    */
   async listContentTypes(): Promise<ContentTypeEntry[]> {
-    // Content type registry not implemented in Task 3.1
-    // Return empty array for now
-    return Promise.resolve([]);
+    return Promise.resolve(listContentTypes());
   }
 
   // Helper methods

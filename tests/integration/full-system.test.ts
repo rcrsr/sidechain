@@ -12,6 +12,7 @@ import * as path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Sidechain } from '../../src/core/index.js';
+import type { TaskListContent } from '../../src/content-types/index.js';
 import {
   NotFoundError,
   PatternMismatchError,
@@ -86,7 +87,10 @@ describe('Full System Integration', () => {
         },
         sections: {
           required: [{ id: 'overview', type: 'text' }],
-          optional: [{ id: 'tasks', type: 'task-list' }],
+          optional: [
+            { id: 'tasks', type: 'task-list' },
+            { id: 'checks', type: 'checklist' },
+          ],
           dynamic: [{ 'id-pattern': 'phase-{n}', type: 'task-list', min: 1 }],
         },
       };
@@ -695,33 +699,41 @@ describe('Full System Integration', () => {
       }
     });
 
-    it('item.add to task-list section succeeds', async () => {
-      // Add task-list section first
-      await store.addSection(`${groupAddress}/plan`, {
-        id: 'phase-1',
-        type: 'task-list',
+    it('item.add to checklist section succeeds with round-trip verification', async () => {
+      // Populate plan with required overview, phase-1, and empty checks section.
+      await store.populate(`${groupAddress}/plan`, {
+        sections: {
+          overview: 'Plan overview',
+          'phase-1': { title: '', items: [] } satisfies TaskListContent,
+          checks: [],
+        },
       });
 
-      await store.writeSection(`${groupAddress}/plan`, 'phase-1', [
-        { id: '1.1', body: 'Task 1' },
-      ]);
-
-      // Add item to structured section
-      const result = await store.item.add(`${groupAddress}/plan`, 'phase-1', {
-        id: '1.2',
-        body: 'Task 2',
+      // Add item to checklist section via content type dispatch (IR-28)
+      const result = await store.item.add(`${groupAddress}/plan`, 'checks', {
+        id: 'chk-1',
+        label: 'First checklist item',
+        checked: false,
       });
 
       expect(result.ok).toBe(true);
+      expect(result.item).toBe('chk-1');
+      expect(result.path).toBe(`${groupAddress}/plan/checks/chk-1`);
 
-      // Verify item was added
-      const section = await store.section(`${groupAddress}/plan`, 'phase-1');
-      const items = JSON.parse(section.content as string) as {
+      // Round-trip: item.get returns the added item correctly
+      const got = await store.item.get(
+        `${groupAddress}/plan`,
+        'checks',
+        'chk-1'
+      );
+      const item = got.content as {
         id: string;
-        body: string;
-      }[];
-      expect(items).toHaveLength(2);
-      expect(items[1]?.id).toBe('1.2');
+        label: string;
+        checked: boolean;
+      };
+      expect(item.id).toBe('chk-1');
+      expect(item.label).toBe('First checklist item');
+      expect(item.checked).toBe(false);
     });
   });
 
@@ -1075,15 +1087,18 @@ describe('Full System Integration', () => {
         },
       });
 
-      // 3. Populate plan with dynamic sections
+      // 3. Populate plan with dynamic sections using valid TaskListContent shape
       await store.populate(`${address}/plan`, {
         metadata: { status: 'draft' },
         sections: {
           overview: 'Implementation plan',
-          'phase-1': [
-            { id: '1.1', body: 'Setup OAuth2 provider' },
-            { id: '1.2', body: 'Implement JWT validation' },
-          ],
+          'phase-1': {
+            title: '',
+            items: [
+              { id: '1.1', title: 'Setup OAuth2 provider', status: 'todo' },
+              { id: '1.2', title: 'Implement JWT validation', status: 'todo' },
+            ],
+          } satisfies TaskListContent,
         },
       });
 
