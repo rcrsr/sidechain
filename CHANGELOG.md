@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **TypeScript 7 toolchain:** Replaces ESLint and Prettier with oxlint and oxfmt; check and fix npm scripts renamed. ([#1](https://github.com/rcrsr/sidechain/pull/1))
 - Make `client` field mandatory in `Store.createGroup()` via `CreateGroupOptions` interface with 3-tier runtime validation (opts presence, client field presence, non-empty string); Session layer injects `clientId` automatically, CLI adds `--client` flag with 'cli' default, MCP adds client field with 'mcp' default, breaking change for direct Store callers
 - Extract duplicated patterns from `store.ts` (2,497 to 1,498 lines, -40%) and `mcp/index.ts` (1,054 to 293 lines, -72%)
 - Create constants module with 6 shared constants and error formatter handling 11 error types
