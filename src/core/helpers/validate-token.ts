@@ -3,14 +3,11 @@
  * Covers: IR-3, IC-3, EC-4, EC-5, EC-6, AC-3, AC-28, AC-35
  */
 
-import {
-  TOKEN_PREFIX_NODE,
-  TOKEN_PREFIX_SECTION,
-} from '../../shared/constants.js';
-import type { RawNode } from '../../types/backend.js';
-import type { TokenOpts } from '../../types/metadata.js';
-import { StaleTokenError } from '../errors.js';
-import { generateNodeToken, generateSectionToken } from '../tokens.js';
+import { TOKEN_PREFIX_NODE, TOKEN_PREFIX_SECTION } from "../../shared/constants.js";
+import type { RawNode } from "../../types/backend.js";
+import type { TokenOpts } from "../../types/metadata.js";
+import { StaleTokenError } from "../errors.js";
+import { generateNodeToken, generateSectionToken } from "../tokens.js";
 
 /**
  * Validate write token against current node state
@@ -31,7 +28,7 @@ export function validateWriteToken(
   opts: TokenOpts | undefined,
   path: string,
   tokenSalt: string,
-  sectionId?: string
+  sectionId?: string,
 ): void {
   // AC-28: No-op when token is undefined (permissive mode)
   if (opts?.token === undefined) {
@@ -50,26 +47,21 @@ export function validateWriteToken(
       return;
     }
 
-    const currentSectionToken = generateSectionToken(
-      rawNode.sections[sectionId],
-      tokenSalt
-    );
+    const currentSectionToken = generateSectionToken(rawNode.sections[sectionId], tokenSalt);
 
     if (providedToken !== currentSectionToken) {
       // Section content changed since token was issued
       throw new StaleTokenError(
         `${path}/${sectionId}`,
-        'Section content has changed since token was issued',
+        "Section content has changed since token was issued",
         {
           metadata: rawNode.metadata,
-          sections: Object.entries(rawNode.sections).map(
-            ([id, sectionContent]) => ({
-              id,
-              content: sectionContent,
-            })
-          ),
+          sections: Object.entries(rawNode.sections).map(([id, sectionContent]) => ({
+            id,
+            content: sectionContent,
+          })),
         },
-        currentSectionToken
+        currentSectionToken,
       );
     }
   } else if (providedToken.startsWith(TOKEN_PREFIX_NODE)) {
@@ -85,17 +77,15 @@ export function validateWriteToken(
       // Node content changed since token was issued
       throw new StaleTokenError(
         path,
-        'Content has changed since token was issued',
+        "Content has changed since token was issued",
         {
           metadata: rawNode.metadata,
-          sections: Object.entries(rawNode.sections).map(
-            ([id, sectionContent]) => ({
-              id,
-              content: sectionContent,
-            })
-          ),
+          sections: Object.entries(rawNode.sections).map(([id, sectionContent]) => ({
+            id,
+            content: sectionContent,
+          })),
         },
-        currentNodeToken
+        currentNodeToken,
       );
     }
   } else {
@@ -111,17 +101,15 @@ export function validateWriteToken(
       // Token is invalid
       throw new StaleTokenError(
         path,
-        'Content has changed since token was issued',
+        "Content has changed since token was issued",
         {
           metadata: rawNode.metadata,
-          sections: Object.entries(rawNode.sections).map(
-            ([id, sectionContent]) => ({
-              id,
-              content: sectionContent,
-            })
-          ),
+          sections: Object.entries(rawNode.sections).map(([id, sectionContent]) => ({
+            id,
+            content: sectionContent,
+          })),
         },
-        currentNodeToken
+        currentNodeToken,
       );
     }
   }

@@ -6,7 +6,7 @@
  * IR-10: removeChecklistItem - pure function, filters by id
  */
 
-import type { ChecklistItem, ContentType } from '../types/content-type.js';
+import type { ChecklistItem, ContentType } from "../types/content-type.js";
 
 /**
  * Checklist content type for boolean checkbox items
@@ -14,8 +14,8 @@ import type { ChecklistItem, ContentType } from '../types/content-type.js';
  * Markdown format: - [x] **{id}**: {label} or - [ ] **{id}**: {label}
  */
 export const checklistContentType: ContentType = {
-  id: 'checklist',
-  description: 'Checklist with checked/unchecked boolean items',
+  id: "checklist",
+  description: "Checklist with checked/unchecked boolean items",
 
   /**
    * Validate content matches ChecklistItem[] shape
@@ -43,21 +43,21 @@ export const checklistContentType: ContentType = {
    */
   serialize(content: unknown): string {
     if (!Array.isArray(content)) {
-      throw new TypeError('Checklist content must be an array');
+      throw new TypeError("Checklist content must be an array");
     }
 
     const items = content as ChecklistItem[];
 
     if (items.length === 0) {
-      return '';
+      return "";
     }
 
     return items
       .map((item) => {
-        const checkbox = item.checked ? '[x]' : '[ ]';
+        const checkbox = item.checked ? "[x]" : "[ ]";
         return `- ${checkbox} **${item.id}**: ${item.label}`;
       })
-      .join('\n');
+      .join("\n");
   },
 
   /**
@@ -65,12 +65,12 @@ export const checklistContentType: ContentType = {
    * Parses - [x] as checked: true, - [ ] as checked: false
    */
   deserialize(text: string): ChecklistItem[] {
-    if (text.trim() === '') {
+    if (text.trim() === "") {
       return [];
     }
 
     const items: ChecklistItem[] = [];
-    const lines = text.split('\n');
+    const lines = text.split("\n");
 
     for (const line of lines) {
       const match = /^- \[([x ])\] \*\*([^*]+)\*\*: (.+)$/.exec(line);
@@ -79,15 +79,11 @@ export const checklistContentType: ContentType = {
         const id = match[2];
         const label = match[3];
 
-        if (
-          checkedChar !== undefined &&
-          id !== undefined &&
-          label !== undefined
-        ) {
+        if (checkedChar !== undefined && id !== undefined && label !== undefined) {
           items.push({
             id,
             label,
-            checked: checkedChar === 'x',
+            checked: checkedChar === "x",
           });
         }
       }
@@ -102,21 +98,21 @@ export const checklistContentType: ContentType = {
  * Checks id (string), label (string), checked (boolean, explicitly present)
  */
 function isValidChecklistItem(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
   const item = value as Record<string, unknown>;
 
-  if (typeof item['id'] !== 'string') {
+  if (typeof item["id"] !== "string") {
     return false;
   }
 
-  if (typeof item['label'] !== 'string') {
+  if (typeof item["label"] !== "string") {
     return false;
   }
 
-  if (typeof item['checked'] !== 'boolean') {
+  if (typeof item["checked"] !== "boolean") {
     return false;
   }
 
@@ -129,27 +125,19 @@ function isValidChecklistItem(value: unknown): boolean {
  * EC-7: checked not boolean throws TypeError
  */
 function validateNewItem(item: Record<string, unknown>): void {
-  if (!('id' in item) || item['id'] === undefined || item['id'] === null) {
-    throw new TypeError('Checklist item must have id');
+  if (!("id" in item) || item["id"] === undefined || item["id"] === null) {
+    throw new TypeError("Checklist item must have id");
   }
 
-  if (
-    !('label' in item) ||
-    item['label'] === undefined ||
-    item['label'] === null
-  ) {
-    throw new TypeError('Checklist item must have label');
+  if (!("label" in item) || item["label"] === undefined || item["label"] === null) {
+    throw new TypeError("Checklist item must have label");
   }
 
-  if (
-    !('checked' in item) ||
-    item['checked'] === undefined ||
-    item['checked'] === null
-  ) {
-    throw new TypeError('Checklist item must have checked');
+  if (!("checked" in item) || item["checked"] === undefined || item["checked"] === null) {
+    throw new TypeError("Checklist item must have checked");
   }
 
-  if (typeof item['checked'] !== 'boolean') {
+  if (typeof item["checked"] !== "boolean") {
     throw new TypeError("Checklist item 'checked' must be boolean");
   }
 }
@@ -161,10 +149,7 @@ function validateNewItem(item: Record<string, unknown>): void {
  * EC-7: checked not boolean throws TypeError
  * EC-9: Duplicate id throws TypeError
  */
-export function addChecklistItem(
-  content: ChecklistItem[],
-  item: ChecklistItem
-): ChecklistItem[] {
+export function addChecklistItem(content: ChecklistItem[], item: ChecklistItem): ChecklistItem[] {
   validateNewItem(item as unknown as Record<string, unknown>);
 
   if (content.some((existing) => existing.id === item.id)) {
@@ -182,7 +167,7 @@ export function addChecklistItem(
 export function updateChecklistItem(
   content: ChecklistItem[],
   id: string,
-  data: Partial<ChecklistItem>
+  data: Partial<ChecklistItem>,
 ): ChecklistItem[] {
   const index = content.findIndex((item) => item.id === id);
 
@@ -207,10 +192,7 @@ export function updateChecklistItem(
  * IR-10: Pure function returning new array without item
  * EC-10: Item not found throws TypeError
  */
-export function removeChecklistItem(
-  content: ChecklistItem[],
-  id: string
-): ChecklistItem[] {
+export function removeChecklistItem(content: ChecklistItem[], id: string): ChecklistItem[] {
   const index = content.findIndex((item) => item.id === id);
 
   if (index === -1) {

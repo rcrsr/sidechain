@@ -3,14 +3,10 @@
  * Provides list, exists, get, createGroup, deleteGroup, describeGroup, validateGroup, meta, setMeta
  */
 
-import type { ItemOps } from './item.js';
-import type { MetaReadResult, MetaResult, TokenOpts } from './metadata.js';
-import type { SchemaDescription, ValidationResult } from './schema.js';
-import type {
-  PopulateData,
-  SectionResponse,
-  SectionSummary,
-} from './section.js';
+import type { ItemOps } from "./item.js";
+import type { MetaReadResult, MetaResult, TokenOpts } from "./metadata.js";
+import type { SchemaDescription, ValidationResult } from "./schema.js";
+import type { PopulateData, SectionResponse, SectionSummary } from "./section.js";
 
 /**
  * Group entry returned by list operation
@@ -59,9 +55,7 @@ export interface GroupResult {
 /**
  * Generic result type for operations that can fail
  */
-export type Result<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: string; message: string };
+export type Result<T> = { ok: true; value: T } | { ok: false; error: string; message: string };
 
 /**
  * Group description including slots and schema
@@ -144,9 +138,7 @@ export interface Store {
    * Read all metadata fields with token
    * IR-8: meta(path)
    */
-  meta(
-    path: string
-  ): Promise<{ metadata: Record<string, unknown>; token: string }>;
+  meta(path: string): Promise<{ metadata: Record<string, unknown>; token: string }>;
 
   /**
    * Read a single metadata field with token
@@ -158,22 +150,13 @@ export interface Store {
    * Set a single metadata field with optional token
    * IR-10: setMeta(path, field, value, opts?)
    */
-  setMeta(
-    path: string,
-    field: string,
-    value: unknown,
-    opts?: TokenOpts
-  ): Promise<MetaResult>;
+  setMeta(path: string, field: string, value: unknown, opts?: TokenOpts): Promise<MetaResult>;
 
   /**
    * Set multiple metadata fields with optional token
    * IR-11: setMeta(path, fields, opts?)
    */
-  setMeta(
-    path: string,
-    fields: Record<string, unknown>,
-    opts?: TokenOpts
-  ): Promise<MetaResult>;
+  setMeta(path: string, fields: Record<string, unknown>, opts?: TokenOpts): Promise<MetaResult>;
 
   /**
    * List all sections in a node
@@ -195,7 +178,7 @@ export interface Store {
     path: string,
     sectionId: string,
     content: unknown,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{ ok: true; path: string; token: string; nodeToken: string }>;
 
   /**
@@ -206,7 +189,7 @@ export interface Store {
     path: string,
     sectionId: string,
     content: string,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{ ok: true; path: string; token: string; nodeToken: string }>;
 
   /**
@@ -215,17 +198,14 @@ export interface Store {
    */
   addSection(
     path: string,
-    def: { id: string; type: string; after?: string }
+    def: { id: string; type: string; after?: string },
   ): Promise<{ ok: true; path: string }>;
 
   /**
    * Remove a section from node
    * IR-17: removeSection(path, section)
    */
-  removeSection(
-    path: string,
-    sectionId: string
-  ): Promise<{ ok: true; path: string }>;
+  removeSection(path: string, sectionId: string): Promise<{ ok: true; path: string }>;
 
   /**
    * Populate multiple sections atomically with optional token
@@ -234,7 +214,7 @@ export interface Store {
   populate(
     path: string,
     data: PopulateData,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{
     ok: true;
     path: string;

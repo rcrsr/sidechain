@@ -17,10 +17,10 @@ import {
   updateKVPair,
   updateRef,
   updateRow,
-} from '../content-types/index.js';
-import { getContentType } from '../content-types/registry.js';
-import type { TaskListContent } from '../content-types/task-list.js';
-import type { Backend, RawNode } from '../types/backend.js';
+} from "../content-types/index.js";
+import { getContentType } from "../content-types/registry.js";
+import type { TaskListContent } from "../content-types/task-list.js";
+import type { Backend, RawNode } from "../types/backend.js";
 import type {
   ChecklistItem,
   CollectionItem,
@@ -28,28 +28,20 @@ import type {
   Ref,
   Row,
   TableContent,
-} from '../types/content-type.js';
+} from "../types/content-type.js";
 import type {
   ItemAddResult,
   ItemOps,
   ItemRemoveResult,
   ItemResponse,
   ItemUpdateResult,
-} from '../types/item.js';
-import type { TokenOpts } from '../types/metadata.js';
-import type { ContentTypeId, NodeSchema } from '../types/schema.js';
-import {
-  NotFoundError,
-  SectionNotFoundError,
-  ValidationError,
-} from './errors.js';
-import {
-  resolveNodePath,
-  resolveSectionType,
-  validateWriteToken,
-} from './helpers/index.js';
-import type { SchemaRegistry } from './schema.js';
-import { generateNodeToken, generateSectionToken } from './tokens.js';
+} from "../types/item.js";
+import type { TokenOpts } from "../types/metadata.js";
+import type { ContentTypeId, NodeSchema } from "../types/schema.js";
+import { NotFoundError, SectionNotFoundError, ValidationError } from "./errors.js";
+import { resolveNodePath, resolveSectionType, validateWriteToken } from "./helpers/index.js";
+import type { SchemaRegistry } from "./schema.js";
+import { generateNodeToken, generateSectionToken } from "./tokens.js";
 
 /**
  * Dependencies for item operations
@@ -78,30 +70,22 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
      * EC-8: Content not array
      * EC-9: Item not found
      */
-    get: async (
-      path: string,
-      sectionId: string,
-      itemId: string
-    ): Promise<ItemResponse> => {
+    get: async (path: string, sectionId: string, itemId: string): Promise<ItemResponse> => {
       // AC-8: Use IR-1 (path resolution)
-      const { rawNode } = await resolveNodePath(
-        path,
-        backend,
-        resolveGroupPath
-      );
+      const { rawNode } = await resolveNodePath(path, backend, resolveGroupPath);
 
       // EC-7: Section not found
       const sectionContent = rawNode.sections[sectionId];
       if (sectionContent === undefined) {
         throw new SectionNotFoundError(
           `${path}/${sectionId}`,
-          `Section '${sectionId}' not found in node`
+          `Section '${sectionId}' not found in node`,
         );
       }
 
       // Resolve section type from node schema (IR-27)
-      const nodeSchemaId = rawNode.metadata['schema-id'];
-      if (typeof nodeSchemaId !== 'string') {
+      const nodeSchemaId = rawNode.metadata["schema-id"];
+      if (typeof nodeSchemaId !== "string") {
         throw new ValidationError(path, `Missing schema-id in node metadata`);
       }
       const nodeSchema = registry.getSchema(nodeSchemaId) as NodeSchema;
@@ -110,18 +94,16 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       // Deserialize via content type dispatch (IR-27)
       const contentType = getContentType(sectionType as ContentTypeId);
       const rawString =
-        typeof sectionContent === 'string'
-          ? sectionContent
-          : JSON.stringify(sectionContent);
+        typeof sectionContent === "string" ? sectionContent : JSON.stringify(sectionContent);
       const deserialized = contentType.deserialize(rawString);
 
       // Find item by ID — dispatch on deserialized shape
       let item: unknown;
-      if (sectionType === 'table') {
+      if (sectionType === "table") {
         // TableContent: { columns, rows } — find row by id
         const tableContent = deserialized as TableContent;
         item = tableContent.rows.find((r) => r.id === itemId);
-      } else if (sectionType === 'task-list') {
+      } else if (sectionType === "task-list") {
         // TaskListContent: { title, items } — find item by id
         const taskListContent = deserialized as TaskListContent;
         item = taskListContent.items.find((i) => i.id === itemId);
@@ -129,23 +111,18 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
         // Array-based types: collection, checklist, reference-list, key-value
         item = deserialized.find(
           (i: unknown) =>
-            typeof i === 'object' &&
-            i !== null &&
-            (i as { id?: string }).id === itemId
+            typeof i === "object" && i !== null && (i as { id?: string }).id === itemId,
         );
       } else {
         // EC-8: text and other non-structured types cannot contain items
-        throw new ValidationError(
-          `${path}/${sectionId}`,
-          `Section content is not an array`
-        );
+        throw new ValidationError(`${path}/${sectionId}`, `Section content is not an array`);
       }
 
       // EC-9: Item not found
       if (item === undefined) {
         throw new NotFoundError(
           `${path}/${sectionId}/${itemId}`,
-          `Item '${itemId}' not found in section`
+          `Item '${itemId}' not found in section`,
         );
       }
 
@@ -169,13 +146,13 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
     add: async (
       path: string,
       sectionId: string,
-      data: Record<string, unknown>
+      data: Record<string, unknown>,
     ): Promise<ItemAddResult> => {
       // AC-8: Use IR-1 (path resolution)
       const { resolvedPath, slot, rawNode } = await resolveNodePath(
         path,
         backend,
-        resolveGroupPath
+        resolveGroupPath,
       );
 
       // EC-7: Section not found
@@ -183,13 +160,13 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       if (sectionContent === undefined) {
         throw new SectionNotFoundError(
           `${path}/${sectionId}`,
-          `Section '${sectionId}' not found in node`
+          `Section '${sectionId}' not found in node`,
         );
       }
 
       // Get node schema to determine section type
-      const nodeSchemaId = rawNode.metadata['schema-id'];
-      if (typeof nodeSchemaId !== 'string') {
+      const nodeSchemaId = rawNode.metadata["schema-id"];
+      if (typeof nodeSchemaId !== "string") {
         throw new ValidationError(path, `Missing schema-id in node metadata`);
       }
 
@@ -199,72 +176,61 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       const sectionType = resolveSectionType(nodeSchema, sectionId);
 
       // EC-28: Text section item add
-      if (sectionType === 'text') {
-        throw new ValidationError(
-          `${path}/${sectionId}`,
-          `Cannot add item to text section`
-        );
+      if (sectionType === "text") {
+        throw new ValidationError(`${path}/${sectionId}`, `Cannot add item to text section`);
       }
 
       // EC-29: task-list uses dedicated addTaskItem dispatch, not generic item.add
-      if (sectionType === 'task-list') {
+      if (sectionType === "task-list") {
         throw new ValidationError(
           `${path}/${sectionId}`,
-          `Content type 'task-list' does not support item operations`
+          `Content type 'task-list' does not support item operations`,
         );
       }
 
       // Deserialize via content type (IR-28)
       const contentType = getContentType(sectionType as ContentTypeId);
       const rawString =
-        typeof sectionContent === 'string'
-          ? sectionContent
-          : JSON.stringify(sectionContent);
+        typeof sectionContent === "string" ? sectionContent : JSON.stringify(sectionContent);
       const deserialized = contentType.deserialize(rawString);
 
       // Dispatch to type-specific add function (IR-28); wrap TypeError as EC-27
       let newContent: unknown;
       try {
         switch (sectionType) {
-          case 'collection':
+          case "collection":
             newContent = addCollectionItem(
               deserialized as CollectionItem[],
-              data as unknown as CollectionItem
+              data as unknown as CollectionItem,
             );
             break;
-          case 'checklist':
+          case "checklist":
             newContent = addChecklistItem(
               deserialized as ChecklistItem[],
-              data as unknown as ChecklistItem
+              data as unknown as ChecklistItem,
             );
             break;
-          case 'table':
-            newContent = addRow(
-              deserialized as TableContent,
-              data as unknown as Row
-            );
+          case "table":
+            newContent = addRow(deserialized as TableContent, data as unknown as Row);
             break;
-          case 'reference-list':
+          case "reference-list":
             newContent = addRef(deserialized as Ref[], data as unknown as Ref);
             break;
-          case 'key-value':
-            newContent = addKVPair(
-              deserialized as KVPair[],
-              data as unknown as KVPair
-            );
+          case "key-value":
+            newContent = addKVPair(deserialized as KVPair[], data as unknown as KVPair);
             break;
           default:
             // EC-29: Unsupported content type
             throw new ValidationError(
               `${path}/${sectionId}`,
-              `Content type '${sectionType}' does not support item operations`
+              `Content type '${sectionType}' does not support item operations`,
             );
         }
       } catch (err: unknown) {
         if (err instanceof TypeError) {
           throw new ValidationError(
             `${path}/${sectionId}`,
-            `Content type '${sectionType}': ${err.message}`
+            `Content type '${sectionType}': ${err.message}`,
           );
         }
         throw err;
@@ -289,10 +255,7 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       await backend.writeNode(resolvedPath, slot, updatedNode);
 
       // Generate new tokens
-      const newSectionToken = generateSectionToken(
-        serializedContent,
-        tokenSalt
-      );
+      const newSectionToken = generateSectionToken(serializedContent, tokenSalt);
       const newNodeToken = generateNodeToken(updatedNode, tokenSalt);
 
       return {
@@ -317,13 +280,13 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       sectionId: string,
       itemId: string,
       fields: Record<string, unknown>,
-      opts?: TokenOpts
+      opts?: TokenOpts,
     ): Promise<ItemUpdateResult> => {
       // AC-8: Use IR-1 (path resolution)
       const { resolvedPath, slot, rawNode } = await resolveNodePath(
         path,
         backend,
-        resolveGroupPath
+        resolveGroupPath,
       );
 
       // EC-7: Section not found
@@ -331,7 +294,7 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       if (sectionContent === undefined) {
         throw new SectionNotFoundError(
           `${path}/${sectionId}`,
-          `Section '${sectionId}' not found in node`
+          `Section '${sectionId}' not found in node`,
         );
       }
 
@@ -339,8 +302,8 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       validateWriteToken(rawNode, opts, path, tokenSalt, sectionId);
 
       // Get node schema to determine section type
-      const nodeSchemaId = rawNode.metadata['schema-id'];
-      if (typeof nodeSchemaId !== 'string') {
+      const nodeSchemaId = rawNode.metadata["schema-id"];
+      if (typeof nodeSchemaId !== "string") {
         throw new ValidationError(path, `Missing schema-id in node metadata`);
       }
 
@@ -350,69 +313,43 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       // Deserialize via content type (IR-29)
       const contentType = getContentType(sectionType as ContentTypeId);
       const rawString =
-        typeof sectionContent === 'string'
-          ? sectionContent
-          : JSON.stringify(sectionContent);
+        typeof sectionContent === "string" ? sectionContent : JSON.stringify(sectionContent);
       const deserialized = contentType.deserialize(rawString);
 
       // Capture previous item before update (for return value)
-      const previousItem = resolvePreviousItem(
-        sectionType,
-        deserialized,
-        itemId
-      );
+      const previousItem = resolvePreviousItem(sectionType, deserialized, itemId);
 
       // Dispatch to type-specific update function (IR-29); wrap TypeError as EC-27
       let newContent: unknown;
       try {
         switch (sectionType) {
-          case 'collection':
-            newContent = updateCollectionItem(
-              deserialized as CollectionItem[],
-              itemId,
-              fields as Partial<CollectionItem>
-            );
+          case "collection":
+            newContent = updateCollectionItem(deserialized as CollectionItem[], itemId, fields);
             break;
-          case 'checklist':
-            newContent = updateChecklistItem(
-              deserialized as ChecklistItem[],
-              itemId,
-              fields as Partial<ChecklistItem>
-            );
+          case "checklist":
+            newContent = updateChecklistItem(deserialized as ChecklistItem[], itemId, fields);
             break;
-          case 'table':
-            newContent = updateRow(
-              deserialized as TableContent,
-              itemId,
-              fields as Partial<Row>
-            );
+          case "table":
+            newContent = updateRow(deserialized as TableContent, itemId, fields);
             break;
-          case 'reference-list':
-            newContent = updateRef(
-              deserialized as Ref[],
-              itemId,
-              fields as Partial<Ref>
-            );
+          case "reference-list":
+            newContent = updateRef(deserialized as Ref[], itemId, fields);
             break;
-          case 'key-value':
-            newContent = updateKVPair(
-              deserialized as KVPair[],
-              itemId,
-              fields as Partial<KVPair>
-            );
+          case "key-value":
+            newContent = updateKVPair(deserialized as KVPair[], itemId, fields);
             break;
           default:
             // EC-29: Unsupported content type (includes task-list and text)
             throw new ValidationError(
               `${path}/${sectionId}`,
-              `Content type '${sectionType}' does not support item operations`
+              `Content type '${sectionType}' does not support item operations`,
             );
         }
       } catch (err: unknown) {
         if (err instanceof TypeError) {
           throw new ValidationError(
             `${path}/${sectionId}`,
-            `Content type '${sectionType}': ${err.message}`
+            `Content type '${sectionType}': ${err.message}`,
           );
         }
         throw err;
@@ -434,10 +371,7 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       await backend.writeNode(resolvedPath, slot, updatedNode);
 
       // Generate new tokens
-      const newSectionToken = generateSectionToken(
-        serializedContent,
-        tokenSalt
-      );
+      const newSectionToken = generateSectionToken(serializedContent, tokenSalt);
       const newNodeToken = generateNodeToken(updatedNode, tokenSalt);
 
       return {
@@ -457,16 +391,12 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
      * EC-8: Content not array
      * EC-9: Item not found
      */
-    remove: async (
-      path: string,
-      sectionId: string,
-      itemId: string
-    ): Promise<ItemRemoveResult> => {
+    remove: async (path: string, sectionId: string, itemId: string): Promise<ItemRemoveResult> => {
       // AC-8: Use IR-1 (path resolution)
       const { resolvedPath, slot, rawNode } = await resolveNodePath(
         path,
         backend,
-        resolveGroupPath
+        resolveGroupPath,
       );
 
       // EC-7: Section not found
@@ -474,46 +404,35 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
       if (sectionContent === undefined) {
         throw new SectionNotFoundError(
           `${path}/${sectionId}`,
-          `Section '${sectionId}' not found in node`
+          `Section '${sectionId}' not found in node`,
         );
       }
 
       // Parse existing content
       const existingContent: unknown =
-        typeof sectionContent === 'string'
-          ? JSON.parse(sectionContent)
-          : sectionContent;
+        typeof sectionContent === "string" ? JSON.parse(sectionContent) : sectionContent;
 
       // EC-8: Content not array
       if (!Array.isArray(existingContent)) {
-        throw new ValidationError(
-          `${path}/${sectionId}`,
-          `Section content is not an array`
-        );
+        throw new ValidationError(`${path}/${sectionId}`, `Section content is not an array`);
       }
 
       // Find item index
       const itemIndex = existingContent.findIndex(
-        (i: unknown) =>
-          typeof i === 'object' &&
-          i !== null &&
-          (i as { id?: string }).id === itemId
+        (i: unknown) => typeof i === "object" && i !== null && (i as { id?: string }).id === itemId,
       );
 
       // EC-9: Item not found
       if (itemIndex === -1) {
         throw new NotFoundError(
           `${path}/${sectionId}/${itemId}`,
-          `Item '${itemId}' not found in section`
+          `Item '${itemId}' not found in section`,
         );
       }
 
       // Remove item
       const newContent = existingContent.filter(
-        (i: unknown) =>
-          typeof i === 'object' &&
-          i !== null &&
-          (i as { id?: string }).id !== itemId
+        (i: unknown) => typeof i === "object" && i !== null && (i as { id?: string }).id !== itemId,
       );
 
       // Serialize content
@@ -548,56 +467,48 @@ export function createItemOperations(deps: ItemOperationsDeps): ItemOps {
 function resolveAddedItemId(
   sectionType: string,
   newContent: unknown,
-  data: Record<string, unknown>
+  data: Record<string, unknown>,
 ): string {
-  if (sectionType === 'table') {
+  if (sectionType === "table") {
     const table = newContent as TableContent;
     const lastRow = table.rows[table.rows.length - 1];
-    const fallbackId = data['id'];
-    return lastRow?.id ?? (typeof fallbackId === 'string' ? fallbackId : '');
+    const fallbackId = data["id"];
+    return lastRow?.id ?? (typeof fallbackId === "string" ? fallbackId : "");
   }
 
-  if (sectionType === 'key-value') {
+  if (sectionType === "key-value") {
     const pairs = newContent as KVPair[];
     const lastPair = pairs[pairs.length - 1];
-    const fallbackKey = data['key'];
-    return (
-      lastPair?.key ?? (typeof fallbackKey === 'string' ? fallbackKey : '')
-    );
+    const fallbackKey = data["key"];
+    return lastPair?.key ?? (typeof fallbackKey === "string" ? fallbackKey : "");
   }
 
   // collection, checklist, reference-list — last element has an id field
   if (Array.isArray(newContent)) {
-    const last = newContent[newContent.length - 1] as
-      | Record<string, unknown>
-      | undefined;
+    const last = newContent[newContent.length - 1] as Record<string, unknown> | undefined;
     if (last !== undefined) {
-      const id = last['id'];
-      if (typeof id === 'string') {
+      const id = last["id"];
+      if (typeof id === "string") {
         return id;
       }
     }
   }
 
-  const fallbackId = data['id'];
-  return typeof fallbackId === 'string' ? fallbackId : '';
+  const fallbackId = data["id"];
+  return typeof fallbackId === "string" ? fallbackId : "";
 }
 
 /**
  * Capture the item as it existed before an update operation.
  * Returns the matching element from the deserialized content, or undefined.
  */
-function resolvePreviousItem(
-  sectionType: string,
-  deserialized: unknown,
-  itemId: string
-): unknown {
-  if (sectionType === 'table') {
+function resolvePreviousItem(sectionType: string, deserialized: unknown, itemId: string): unknown {
+  if (sectionType === "table") {
     const table = deserialized as TableContent;
     return table.rows.find((r) => r.id === itemId);
   }
 
-  if (sectionType === 'key-value') {
+  if (sectionType === "key-value") {
     const pairs = deserialized as KVPair[];
     return pairs.find((p) => p.key === itemId);
   }
@@ -606,9 +517,7 @@ function resolvePreviousItem(
   if (Array.isArray(deserialized)) {
     return deserialized.find(
       (i: unknown) =>
-        typeof i === 'object' &&
-        i !== null &&
-        (i as Record<string, unknown>)['id'] === itemId
+        typeof i === "object" && i !== null && (i as Record<string, unknown>)["id"] === itemId,
     );
   }
 

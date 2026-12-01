@@ -16,10 +16,4 @@
  * Backends handle raw persistence only; no schema validation.
  */
 
-export type {
-  Backend,
-  GroupEntry,
-  GroupMeta,
-  RawNode,
-  SlotDef,
-} from '../types/backend.js';
+export type { Backend, GroupEntry, GroupMeta, RawNode, SlotDef } from "../types/backend.js";

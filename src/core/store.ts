@@ -5,33 +5,21 @@
  * EC-1, EC-2, EC-10
  */
 
-import * as path from 'node:path';
+import * as path from "node:path";
 
-import { getContentType, listContentTypes } from '../content-types/registry.js';
-import { DEFAULT_NODE_EXTENSION } from '../shared/constants.js';
-import type { Backend, GroupMeta, RawNode, SlotDef } from '../types/backend.js';
-import type { SidechainConfig } from '../types/config.js';
+import { getContentType, listContentTypes } from "../content-types/registry.js";
+import { DEFAULT_NODE_EXTENSION } from "../shared/constants.js";
+import type { Backend, GroupMeta, RawNode, SlotDef } from "../types/backend.js";
+import type { SidechainConfig } from "../types/config.js";
 import type {
   ContentTypeEntry,
   ControlPlane,
   MountEntry,
   StoreInfo,
-} from '../types/control-plane.js';
-import type {
-  MetaReadResult,
-  MetaResult,
-  TokenOpts,
-} from '../types/metadata.js';
-import type {
-  ContentTypeId,
-  GroupSchema,
-  NodeSchema,
-} from '../types/schema.js';
-import type {
-  PopulateData,
-  SectionResponse,
-  SectionSummary,
-} from '../types/section.js';
+} from "../types/control-plane.js";
+import type { MetaReadResult, MetaResult, TokenOpts } from "../types/metadata.js";
+import type { ContentTypeId, GroupSchema, NodeSchema } from "../types/schema.js";
+import type { PopulateData, SectionResponse, SectionSummary } from "../types/section.js";
 import type {
   CreateGroupOptions,
   GroupDescription,
@@ -42,33 +30,29 @@ import type {
   Result,
   SlotEntry,
   Store,
-} from '../types/store.js';
-import { generateGroupAddress, isValidGroupAddress } from './addressing.js';
+} from "../types/store.js";
+import { generateGroupAddress, isValidGroupAddress } from "./addressing.js";
 import {
   InvalidSchemaError,
   NotFoundError,
   SectionNotFoundError,
   StaleTokenError,
   ValidationError,
-} from './errors.js';
-import {
-  resolveNodePath,
-  resolveSectionType,
-  validateWriteToken,
-} from './helpers/index.js';
-import { createItemOperations } from './items.js';
+} from "./errors.js";
+import { resolveNodePath, resolveSectionType, validateWriteToken } from "./helpers/index.js";
+import { createItemOperations } from "./items.js";
 import {
   matchDynamicPattern,
   SchemaRegistry,
   validateDynamicSectionId,
   validateDynamicSectionMin,
   validateMetadata,
-} from './schema.js';
+} from "./schema.js";
 import {
   generateNodeToken,
   generateSalt as generateTokenSalt,
   generateSectionToken,
-} from './tokens.js';
+} from "./tokens.js";
 
 /**
  * Store implementation class
@@ -89,7 +73,7 @@ class StoreImpl implements Store, ControlPlane {
     registry: SchemaRegistry,
     mounts: MountEntry[],
     nodeExtension: string,
-    tokenSalt: string
+    tokenSalt: string,
   ) {
     this.backend = backend;
     this.registry = registry;
@@ -167,7 +151,7 @@ class StoreImpl implements Store, ControlPlane {
             description: slotDef.description,
           }),
         };
-      })
+      }),
     );
 
     return slots;
@@ -178,7 +162,7 @@ class StoreImpl implements Store, ControlPlane {
    * IR-2: exists(path)
    */
   async exists(path: string): Promise<boolean> {
-    const parts = path.split('/').filter((p) => p.length > 0);
+    const parts = path.split("/").filter((p) => p.length > 0);
 
     if (parts.length === 0) {
       return false;
@@ -216,15 +200,11 @@ class StoreImpl implements Store, ControlPlane {
    * EC-10: Group or slot does not exist
    */
   async get(path: string): Promise<NodeResponse> {
-    const { rawNode } = await resolveNodePath(
-      path,
-      this.backend,
-      this.resolveGroupPath.bind(this)
-    );
+    const { rawNode } = await resolveNodePath(path, this.backend, this.resolveGroupPath.bind(this));
 
     // Get node schema
-    const nodeSchemaId = rawNode.metadata['schema-id'];
-    if (typeof nodeSchemaId !== 'string') {
+    const nodeSchemaId = rawNode.metadata["schema-id"];
+    if (typeof nodeSchemaId !== "string") {
       throw new ValidationError(path, `Missing schema-id in node metadata`);
     }
 
@@ -269,26 +249,19 @@ class StoreImpl implements Store, ControlPlane {
    * AC-17, AC-18: createGroup with opts requires client, includes in metadata
    * EC-3: Empty client throws InvalidSchemaError
    */
-  async createGroup(
-    schemaId: string,
-    opts: CreateGroupOptions
-  ): Promise<GroupResult> {
+  async createGroup(schemaId: string, opts: CreateGroupOptions): Promise<GroupResult> {
     // EC-3: Validate client is non-empty after trimming
-    if (opts.client.trim() === '') {
-      throw new InvalidSchemaError(
-        'client must be non-empty in opts for createGroup',
-        { schemaId }
-      );
+    if (opts.client.trim() === "") {
+      throw new InvalidSchemaError("client must be non-empty in opts for createGroup", {
+        schemaId,
+      });
     }
 
     // Get group schema
     const groupSchema = this.registry.getSchema(schemaId);
 
-    if (!('slots' in groupSchema)) {
-      throw new InvalidSchemaError(
-        `Schema '${schemaId}' is not a group schema`,
-        { schemaId }
-      );
+    if (!("slots" in groupSchema)) {
+      throw new InvalidSchemaError(`Schema '${schemaId}' is not a group schema`, { schemaId });
     }
 
     // Generate cryptographic address
@@ -298,10 +271,9 @@ class StoreImpl implements Store, ControlPlane {
     // Find mount for this schema
     const mount = this.findMountForSchema(schemaId);
     if (mount === undefined) {
-      throw new InvalidSchemaError(
-        `No mount configured for group schema: ${schemaId}`,
-        { schemaId }
-      );
+      throw new InvalidSchemaError(`No mount configured for group schema: ${schemaId}`, {
+        schemaId,
+      });
     }
 
     const resolvedPath = `${mount.path}/${address}`;
@@ -313,15 +285,13 @@ class StoreImpl implements Store, ControlPlane {
     }
 
     // Create group with all slots
-    const slots: SlotDef[] = groupSchema.slots.map(
-      (slot): SlotDef => ({
-        id: slot.id,
-        schema: slot.schema,
-        ...(slot.description !== undefined && {
-          description: slot.description,
-        }),
-      })
-    );
+    const slots: SlotDef[] = groupSchema.slots.map((slot): SlotDef => ({
+      id: slot.id,
+      schema: slot.schema,
+      ...(slot.description !== undefined && {
+        description: slot.description,
+      }),
+    }));
 
     // IR-3: Build GroupMeta object
     const meta: GroupMeta = {
@@ -349,10 +319,7 @@ class StoreImpl implements Store, ControlPlane {
    */
   async deleteGroup(groupAddress: string): Promise<Result<void>> {
     if (!isValidGroupAddress(groupAddress)) {
-      throw new NotFoundError(
-        groupAddress,
-        `Invalid group address: ${groupAddress}`
-      );
+      throw new NotFoundError(groupAddress, `Invalid group address: ${groupAddress}`);
     }
 
     const resolvedPath = await this.resolveGroupPath(groupAddress);
@@ -360,10 +327,7 @@ class StoreImpl implements Store, ControlPlane {
     // EC-1: Check if group exists
     const groupExists = await this.backend.exists(resolvedPath);
     if (!groupExists) {
-      throw new NotFoundError(
-        groupAddress,
-        `Group does not exist: ${groupAddress}`
-      );
+      throw new NotFoundError(groupAddress, `Group does not exist: ${groupAddress}`);
     }
 
     // EC-2: Check for locked nodes
@@ -376,13 +340,13 @@ class StoreImpl implements Store, ControlPlane {
       }
 
       const rawNode = await this.backend.readNode(resolvedPath, slotDef.id);
-      const locked = rawNode.metadata['locked'];
+      const locked = rawNode.metadata["locked"];
 
       if (locked === true) {
         throw new ValidationError(
           `${groupAddress}/${slotDef.id}`,
           `Cannot delete group: node '${slotDef.id}' is locked`,
-          groupSchema['schema-id']
+          groupSchema["schema-id"],
         );
       }
     }
@@ -407,10 +371,7 @@ class StoreImpl implements Store, ControlPlane {
     created: string;
   }> {
     if (!isValidGroupAddress(groupAddress)) {
-      throw new NotFoundError(
-        groupAddress,
-        `Invalid group address: ${groupAddress}`
-      );
+      throw new NotFoundError(groupAddress, `Invalid group address: ${groupAddress}`);
     }
 
     const resolvedPath = await this.resolveGroupPath(groupAddress);
@@ -430,10 +391,7 @@ class StoreImpl implements Store, ControlPlane {
    */
   async describeGroup(groupAddress: string): Promise<GroupDescription> {
     if (!isValidGroupAddress(groupAddress)) {
-      throw new NotFoundError(
-        groupAddress,
-        `Invalid group address: ${groupAddress}`
-      );
+      throw new NotFoundError(groupAddress, `Invalid group address: ${groupAddress}`);
     }
 
     const resolvedPath = await this.resolveGroupPath(groupAddress);
@@ -455,12 +413,12 @@ class StoreImpl implements Store, ControlPlane {
             description: slotDef.description,
           }),
         };
-      })
+      }),
     );
 
     return {
       address: groupAddress,
-      schema: groupSchema['schema-id'],
+      schema: groupSchema["schema-id"],
       slots,
     };
   }
@@ -471,10 +429,7 @@ class StoreImpl implements Store, ControlPlane {
    */
   async validateGroup(groupAddress: string): Promise<GroupValidation> {
     if (!isValidGroupAddress(groupAddress)) {
-      throw new NotFoundError(
-        groupAddress,
-        `Invalid group address: ${groupAddress}`
-      );
+      throw new NotFoundError(groupAddress, `Invalid group address: ${groupAddress}`);
     }
 
     const resolvedPath = await this.resolveGroupPath(groupAddress);
@@ -499,16 +454,10 @@ class StoreImpl implements Store, ControlPlane {
 
       try {
         const rawNode = await this.backend.readNode(resolvedPath, slotDef.id);
-        const nodeSchema = this.registry.getSchema(
-          slotDef.schema
-        ) as NodeSchema;
+        const nodeSchema = this.registry.getSchema(slotDef.schema) as NodeSchema;
 
         // Validate metadata
-        validateMetadata(
-          rawNode.metadata,
-          nodeSchema,
-          `${groupAddress}/${slotDef.id}`
-        );
+        validateMetadata(rawNode.metadata, nodeSchema, `${groupAddress}/${slotDef.id}`);
 
         // Validate required sections
         if (nodeSchema.sections?.required !== undefined) {
@@ -528,11 +477,7 @@ class StoreImpl implements Store, ControlPlane {
           const sectionIds = Object.keys(rawNode.sections);
           for (const dynamicDef of nodeSchema.sections.dynamic) {
             try {
-              validateDynamicSectionMin(
-                sectionIds,
-                dynamicDef,
-                `${groupAddress}/${slotDef.id}`
-              );
+              validateDynamicSectionMin(sectionIds, dynamicDef, `${groupAddress}/${slotDef.id}`);
             } catch (error) {
               if (error instanceof ValidationError) {
                 errors.push({
@@ -570,9 +515,7 @@ class StoreImpl implements Store, ControlPlane {
    * IR-8: meta(path)
    * Returns all metadata for a node with token
    */
-  async meta(
-    path: string
-  ): Promise<{ metadata: Record<string, unknown>; token: string }>;
+  async meta(path: string): Promise<{ metadata: Record<string, unknown>; token: string }>;
   /**
    * Read a single metadata field with token
    * IR-9: meta(path, field)
@@ -581,15 +524,9 @@ class StoreImpl implements Store, ControlPlane {
   async meta(path: string, field: string): Promise<MetaReadResult>;
   async meta(
     path: string,
-    field?: string
-  ): Promise<
-    { metadata: Record<string, unknown>; token: string } | MetaReadResult
-  > {
-    const { rawNode } = await resolveNodePath(
-      path,
-      this.backend,
-      this.resolveGroupPath.bind(this)
-    );
+    field?: string,
+  ): Promise<{ metadata: Record<string, unknown>; token: string } | MetaReadResult> {
+    const { rawNode } = await resolveNodePath(path, this.backend, this.resolveGroupPath.bind(this));
 
     // Generate node token for metadata
     const nodeContent = {
@@ -621,12 +558,7 @@ class StoreImpl implements Store, ControlPlane {
    * EC-12: Stale token
    * AC-16: Required metadata fields enforced on every write
    */
-  async setMeta(
-    path: string,
-    field: string,
-    value: unknown,
-    opts?: TokenOpts
-  ): Promise<MetaResult>;
+  async setMeta(path: string, field: string, value: unknown, opts?: TokenOpts): Promise<MetaResult>;
   /**
    * Set multiple metadata fields with optional token
    * IR-11: setMeta(path, fields, opts?)
@@ -637,18 +569,18 @@ class StoreImpl implements Store, ControlPlane {
   async setMeta(
     path: string,
     fields: Record<string, unknown>,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<MetaResult>;
   async setMeta(
     path: string,
     fieldOrFields: string | Record<string, unknown>,
     valueOrOpts?: unknown,
-    optsOrUndefined?: TokenOpts
+    optsOrUndefined?: TokenOpts,
   ): Promise<MetaResult> {
     const { resolvedPath, slot, rawNode } = await resolveNodePath(
       path,
       this.backend,
-      this.resolveGroupPath.bind(this)
+      this.resolveGroupPath.bind(this),
     );
 
     // Determine if single field or multiple fields
@@ -656,7 +588,7 @@ class StoreImpl implements Store, ControlPlane {
     let opts: TokenOpts | undefined;
     let previousValues: unknown;
 
-    if (typeof fieldOrFields === 'string') {
+    if (typeof fieldOrFields === "string") {
       // Single field: setMeta(path, field, value, opts?)
       fieldsToUpdate = { [fieldOrFields]: valueOrOpts };
       previousValues = rawNode.metadata[fieldOrFields];
@@ -665,7 +597,7 @@ class StoreImpl implements Store, ControlPlane {
       // Multiple fields: setMeta(path, fields, opts?)
       fieldsToUpdate = fieldOrFields;
       previousValues = Object.fromEntries(
-        Object.keys(fieldOrFields).map((k) => [k, rawNode.metadata[k]])
+        Object.keys(fieldOrFields).map((k) => [k, rawNode.metadata[k]]),
       );
       opts = valueOrOpts as TokenOpts | undefined;
     }
@@ -674,8 +606,8 @@ class StoreImpl implements Store, ControlPlane {
     validateWriteToken(rawNode, opts, path, this.tokenSalt);
 
     // Get node schema for validation
-    const nodeSchemaId = rawNode.metadata['schema-id'];
-    if (typeof nodeSchemaId !== 'string') {
+    const nodeSchemaId = rawNode.metadata["schema-id"];
+    if (typeof nodeSchemaId !== "string") {
       throw new ValidationError(path, `Missing schema-id in node metadata`);
     }
 
@@ -715,15 +647,11 @@ class StoreImpl implements Store, ControlPlane {
    * IR-12: sections(path)
    */
   async sections(path: string): Promise<SectionSummary[]> {
-    const { rawNode } = await resolveNodePath(
-      path,
-      this.backend,
-      this.resolveGroupPath.bind(this)
-    );
+    const { rawNode } = await resolveNodePath(path, this.backend, this.resolveGroupPath.bind(this));
 
     // Get node schema
-    const nodeSchemaId = rawNode.metadata['schema-id'];
-    if (typeof nodeSchemaId !== 'string') {
+    const nodeSchemaId = rawNode.metadata["schema-id"];
+    if (typeof nodeSchemaId !== "string") {
       throw new ValidationError(path, `Missing schema-id in node metadata`);
     }
 
@@ -758,24 +686,20 @@ class StoreImpl implements Store, ControlPlane {
    * EC-11: Section ID not present
    */
   async section(path: string, sectionId: string): Promise<SectionResponse> {
-    const { rawNode } = await resolveNodePath(
-      path,
-      this.backend,
-      this.resolveGroupPath.bind(this)
-    );
+    const { rawNode } = await resolveNodePath(path, this.backend, this.resolveGroupPath.bind(this));
 
     // Check if section exists
     const content = rawNode.sections[sectionId];
     if (content === undefined) {
       throw new SectionNotFoundError(
         `${path}/${sectionId}`,
-        `Section '${sectionId}' not found in node`
+        `Section '${sectionId}' not found in node`,
       );
     }
 
     // Get node schema to determine section type
-    const nodeSchemaId = rawNode.metadata['schema-id'];
-    if (typeof nodeSchemaId !== 'string') {
+    const nodeSchemaId = rawNode.metadata["schema-id"];
+    if (typeof nodeSchemaId !== "string") {
       throw new ValidationError(path, `Missing schema-id in node metadata`);
     }
 
@@ -794,10 +718,7 @@ class StoreImpl implements Store, ControlPlane {
       deserialized = contentType.deserialize(content);
     } catch (err) {
       if (err instanceof TypeError) {
-        throw new ValidationError(
-          path,
-          `Content type '${sectionType}': ${err.message}`
-        );
+        throw new ValidationError(path, `Content type '${sectionType}': ${err.message}`);
       }
       throw err;
     }
@@ -826,19 +747,19 @@ class StoreImpl implements Store, ControlPlane {
     path: string,
     sectionId: string,
     content: unknown,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{ ok: true; path: string; token: string; nodeToken: string }> {
     const { resolvedPath, slot, rawNode } = await resolveNodePath(
       path,
       this.backend,
-      this.resolveGroupPath.bind(this)
+      this.resolveGroupPath.bind(this),
     );
 
     // Check if section exists
     if (!(sectionId in rawNode.sections)) {
       throw new SectionNotFoundError(
         `${path}/${sectionId}`,
-        `Section '${sectionId}' not found in node`
+        `Section '${sectionId}' not found in node`,
       );
     }
 
@@ -846,8 +767,8 @@ class StoreImpl implements Store, ControlPlane {
     validateWriteToken(rawNode, opts, path, this.tokenSalt, sectionId);
 
     // Resolve section type and look up content type (IR-23, EC-26)
-    const nodeSchemaId = rawNode.metadata['schema-id'];
-    if (typeof nodeSchemaId !== 'string') {
+    const nodeSchemaId = rawNode.metadata["schema-id"];
+    if (typeof nodeSchemaId !== "string") {
       throw new ValidationError(path, `Missing schema-id in node metadata`);
     }
     const nodeSchema = this.registry.getSchema(nodeSchemaId) as NodeSchema;
@@ -862,10 +783,7 @@ class StoreImpl implements Store, ControlPlane {
       serializedContent = contentType.serialize(content);
     } catch (err) {
       if (err instanceof TypeError) {
-        throw new ValidationError(
-          path,
-          `Content type '${sectionType}': ${err.message}`
-        );
+        throw new ValidationError(path, `Content type '${sectionType}': ${err.message}`);
       }
       throw err;
     }
@@ -882,10 +800,7 @@ class StoreImpl implements Store, ControlPlane {
     await this.backend.writeNode(resolvedPath, slot, updatedNode);
 
     // Generate new tokens
-    const newSectionToken = generateSectionToken(
-      serializedContent,
-      this.tokenSalt
-    );
+    const newSectionToken = generateSectionToken(serializedContent, this.tokenSalt);
     const newNodeToken = generateNodeToken(updatedNode, this.tokenSalt);
 
     return {
@@ -905,29 +820,29 @@ class StoreImpl implements Store, ControlPlane {
     path: string,
     sectionId: string,
     content: string,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{ ok: true; path: string; token: string; nodeToken: string }> {
     const { resolvedPath, slot, rawNode } = await resolveNodePath(
       path,
       this.backend,
-      this.resolveGroupPath.bind(this)
+      this.resolveGroupPath.bind(this),
     );
 
     // Check if section exists
     if (!(sectionId in rawNode.sections)) {
       throw new SectionNotFoundError(
         `${path}/${sectionId}`,
-        `Section '${sectionId}' not found in node`
+        `Section '${sectionId}' not found in node`,
       );
     }
 
     const currentContent = rawNode.sections[sectionId];
 
     // Validate that current content is text
-    if (typeof currentContent !== 'string') {
+    if (typeof currentContent !== "string") {
       throw new ValidationError(
         `${path}/${sectionId}`,
-        `appendSection only valid for text content, got ${typeof currentContent}`
+        `appendSection only valid for text content, got ${typeof currentContent}`,
       );
     }
 
@@ -970,17 +885,17 @@ class StoreImpl implements Store, ControlPlane {
    */
   async addSection(
     path: string,
-    def: { id: string; type: string; after?: string }
+    def: { id: string; type: string; after?: string },
   ): Promise<{ ok: true; path: string }> {
     const { resolvedPath, slot, rawNode } = await resolveNodePath(
       path,
       this.backend,
-      this.resolveGroupPath.bind(this)
+      this.resolveGroupPath.bind(this),
     );
 
     // Get node schema
-    const nodeSchemaId = rawNode.metadata['schema-id'];
-    if (typeof nodeSchemaId !== 'string') {
+    const nodeSchemaId = rawNode.metadata["schema-id"];
+    if (typeof nodeSchemaId !== "string") {
       throw new ValidationError(path, `Missing schema-id in node metadata`);
     }
 
@@ -991,7 +906,7 @@ class StoreImpl implements Store, ControlPlane {
       let patternMatched = false;
 
       for (const dynamicDef of nodeSchema.sections.dynamic) {
-        if (matchDynamicPattern(def.id, dynamicDef['id-pattern'])) {
+        if (matchDynamicPattern(def.id, dynamicDef["id-pattern"])) {
           patternMatched = true;
           break;
         }
@@ -999,23 +914,19 @@ class StoreImpl implements Store, ControlPlane {
 
       if (!patternMatched) {
         // Try to provide helpful error with first pattern
-        const firstPattern =
-          nodeSchema.sections.dynamic[0]?.['id-pattern'] ?? '';
+        const firstPattern = nodeSchema.sections.dynamic[0]?.["id-pattern"] ?? "";
         validateDynamicSectionId(def.id, firstPattern, `${path}/${def.id}`);
       }
     } else {
       throw new ValidationError(
         path,
-        `Node schema '${nodeSchemaId}' does not define dynamic sections`
+        `Node schema '${nodeSchemaId}' does not define dynamic sections`,
       );
     }
 
     // Check if section already exists
     if (def.id in rawNode.sections) {
-      throw new ValidationError(
-        `${path}/${def.id}`,
-        `Section '${def.id}' already exists`
-      );
+      throw new ValidationError(`${path}/${def.id}`, `Section '${def.id}' already exists`);
     }
 
     // Add new section with empty content
@@ -1023,7 +934,7 @@ class StoreImpl implements Store, ControlPlane {
       metadata: rawNode.metadata,
       sections: {
         ...rawNode.sections,
-        [def.id]: '',
+        [def.id]: "",
       },
     };
 
@@ -1040,21 +951,18 @@ class StoreImpl implements Store, ControlPlane {
    * Remove a section from node
    * IR-17: removeSection(path, section)
    */
-  async removeSection(
-    path: string,
-    sectionId: string
-  ): Promise<{ ok: true; path: string }> {
+  async removeSection(path: string, sectionId: string): Promise<{ ok: true; path: string }> {
     const { resolvedPath, slot, rawNode } = await resolveNodePath(
       path,
       this.backend,
-      this.resolveGroupPath.bind(this)
+      this.resolveGroupPath.bind(this),
     );
 
     // Check if section exists
     if (!(sectionId in rawNode.sections)) {
       throw new SectionNotFoundError(
         `${path}/${sectionId}`,
-        `Section '${sectionId}' not found in node`
+        `Section '${sectionId}' not found in node`,
       );
     }
 
@@ -1083,7 +991,7 @@ class StoreImpl implements Store, ControlPlane {
   async populate(
     path: string,
     data: PopulateData,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{
     ok: true;
     path: string;
@@ -1094,7 +1002,7 @@ class StoreImpl implements Store, ControlPlane {
     const { resolvedPath, slot, rawNode } = await resolveNodePath(
       path,
       this.backend,
-      this.resolveGroupPath.bind(this)
+      this.resolveGroupPath.bind(this),
     );
 
     // Token validation
@@ -1104,10 +1012,7 @@ class StoreImpl implements Store, ControlPlane {
         metadata: rawNode.metadata,
         sections: rawNode.sections,
       };
-      const currentNodeToken = generateNodeToken(
-        currentNodeContent,
-        this.tokenSalt
-      );
+      const currentNodeToken = generateNodeToken(currentNodeContent, this.tokenSalt);
 
       if (providedToken !== currentNodeToken) {
         throw new StaleTokenError(
@@ -1115,14 +1020,12 @@ class StoreImpl implements Store, ControlPlane {
           `Content has changed since token was issued`,
           {
             metadata: rawNode.metadata,
-            sections: Object.entries(rawNode.sections).map(
-              ([id, sectionContent]) => ({
-                id,
-                content: sectionContent,
-              })
-            ),
+            sections: Object.entries(rawNode.sections).map(([id, sectionContent]) => ({
+              id,
+              content: sectionContent,
+            })),
           },
-          currentNodeToken
+          currentNodeToken,
         );
       }
     }
@@ -1133,8 +1036,8 @@ class StoreImpl implements Store, ControlPlane {
       : rawNode.metadata;
 
     // Get node schema (needed for section type resolution)
-    const nodeSchemaId = updatedMetadata['schema-id'];
-    if (typeof nodeSchemaId !== 'string') {
+    const nodeSchemaId = updatedMetadata["schema-id"];
+    if (typeof nodeSchemaId !== "string") {
       throw new ValidationError(path, `Missing schema-id in node metadata`);
     }
 
@@ -1152,10 +1055,7 @@ class StoreImpl implements Store, ControlPlane {
         serialized = contentType.serialize(sectionContent);
       } catch (err) {
         if (err instanceof TypeError) {
-          throw new ValidationError(
-            path,
-            `Content type '${sectionType}': ${err.message}`
-          );
+          throw new ValidationError(path, `Content type '${sectionType}': ${err.message}`);
         }
         throw err;
       }
@@ -1181,7 +1081,7 @@ class StoreImpl implements Store, ControlPlane {
         if (!(requiredSection.id in updatedSections)) {
           throw new ValidationError(
             `${path}/${requiredSection.id}`,
-            `Required section '${requiredSection.id}' is missing`
+            `Required section '${requiredSection.id}' is missing`,
           );
         }
       }
@@ -1216,33 +1116,30 @@ class StoreImpl implements Store, ControlPlane {
    * Returns natural language description for LLM consumption
    */
   async describe(schemaOrPath: string): Promise<{
-    'schema-id': string;
-    type: 'node' | 'group';
+    "schema-id": string;
+    type: "node" | "group";
     description?: string;
   }> {
     // Check if it's a path (contains /) or a schema ID
-    if (schemaOrPath.includes('/')) {
+    if (schemaOrPath.includes("/")) {
       // It's a path - resolve to schema
       const { rawNode } = await resolveNodePath(
         schemaOrPath,
         this.backend,
-        this.resolveGroupPath.bind(this)
+        this.resolveGroupPath.bind(this),
       );
-      const nodeSchemaId = rawNode.metadata['schema-id'];
+      const nodeSchemaId = rawNode.metadata["schema-id"];
 
-      if (typeof nodeSchemaId !== 'string') {
-        throw new ValidationError(
-          schemaOrPath,
-          `Missing schema-id in node metadata`
-        );
+      if (typeof nodeSchemaId !== "string") {
+        throw new ValidationError(schemaOrPath, `Missing schema-id in node metadata`);
       }
 
       // Get schema
       const nodeSchema = this.registry.getSchema(nodeSchemaId) as NodeSchema;
 
       return {
-        'schema-id': nodeSchema['schema-id'],
-        type: 'node',
+        "schema-id": nodeSchema["schema-id"],
+        type: "node",
         ...(nodeSchema.description !== undefined && {
           description: nodeSchema.description,
         }),
@@ -1252,11 +1149,11 @@ class StoreImpl implements Store, ControlPlane {
     // It's a schema ID - look it up directly
     const schema = this.registry.getSchema(schemaOrPath);
 
-    if ('slots' in schema) {
+    if ("slots" in schema) {
       // Group schema
       return {
-        'schema-id': schema['schema-id'],
-        type: 'group',
+        "schema-id": schema["schema-id"],
+        type: "group",
         ...(schema.description !== undefined && {
           description: schema.description,
         }),
@@ -1265,8 +1162,8 @@ class StoreImpl implements Store, ControlPlane {
 
     // Node schema
     return {
-      'schema-id': schema['schema-id'],
-      type: 'node',
+      "schema-id": schema["schema-id"],
+      type: "node",
       ...(schema.description !== undefined && {
         description: schema.description,
       }),
@@ -1288,11 +1185,7 @@ class StoreImpl implements Store, ControlPlane {
       schema?: string;
     }[];
   }> {
-    const { rawNode } = await resolveNodePath(
-      path,
-      this.backend,
-      this.resolveGroupPath.bind(this)
-    );
+    const { rawNode } = await resolveNodePath(path, this.backend, this.resolveGroupPath.bind(this));
 
     const errors: {
       path: string;
@@ -1301,9 +1194,9 @@ class StoreImpl implements Store, ControlPlane {
     }[] = [];
 
     // Check if node has schema-id (AC-36: schemaless nodes)
-    const nodeSchemaId = rawNode.metadata['schema-id'];
+    const nodeSchemaId = rawNode.metadata["schema-id"];
 
-    if (typeof nodeSchemaId !== 'string') {
+    if (typeof nodeSchemaId !== "string") {
       // AC-36: Schemaless node - only structural checks
       // RawNode type guarantees metadata and sections are objects
       // No additional validation needed for schemaless nodes
@@ -1467,20 +1360,16 @@ class StoreImpl implements Store, ControlPlane {
     const mount = this.mountsMap.get(mountId);
 
     if (mount === undefined) {
-      throw new NotFoundError(
-        groupAddress,
-        `Mount '${mountId}' not found for group`
-      );
+      throw new NotFoundError(groupAddress, `Mount '${mountId}' not found for group`);
     }
 
     // Get group schema from mount configuration
     const groupSchema = this.registry.getSchema(mount.groupSchema);
 
-    if (!('slots' in groupSchema)) {
-      throw new InvalidSchemaError(
-        `Schema '${mount.groupSchema}' is not a group schema`,
-        { schemaId: mount.groupSchema }
-      );
+    if (!("slots" in groupSchema)) {
+      throw new InvalidSchemaError(`Schema '${mount.groupSchema}' is not a group schema`, {
+        schemaId: mount.groupSchema,
+      });
     }
 
     return groupSchema;
@@ -1516,26 +1405,22 @@ export const Sidechain = {
   async open(config: SidechainConfig): Promise<Store & ControlPlane> {
     // AC-2: Validate required fields
     // TypeScript ensures fields exist, but validate they are proper objects
-    if (typeof config.mounts !== 'object') {
-      throw new InvalidSchemaError('Config missing required field: mounts', {
-        field: 'mounts',
+    if (typeof config.mounts !== "object") {
+      throw new InvalidSchemaError("Config missing required field: mounts", {
+        field: "mounts",
       });
     }
 
-    if (typeof config.groupSchemas !== 'object') {
-      throw new InvalidSchemaError(
-        'Config missing required field: groupSchemas',
-        { field: 'groupSchemas' }
-      );
+    if (typeof config.groupSchemas !== "object") {
+      throw new InvalidSchemaError("Config missing required field: groupSchemas", {
+        field: "groupSchemas",
+      });
     }
 
-    if (typeof config.nodeSchemas !== 'object') {
-      throw new InvalidSchemaError(
-        'Config missing required field: nodeSchemas',
-        {
-          field: 'nodeSchemas',
-        }
-      );
+    if (typeof config.nodeSchemas !== "object") {
+      throw new InvalidSchemaError("Config missing required field: nodeSchemas", {
+        field: "nodeSchemas",
+      });
     }
 
     // Create schema registry and register schemas
@@ -1543,24 +1428,22 @@ export const Sidechain = {
 
     // Register group schemas
     for (const [id, schema] of Object.entries(config.groupSchemas)) {
-      if (typeof schema === 'string') {
+      if (typeof schema === "string") {
         // Schema is a file path - not supported in this implementation
-        throw new InvalidSchemaError(
-          `Schema file paths not supported: ${schema}`,
-          { schemaId: id }
-        );
+        throw new InvalidSchemaError(`Schema file paths not supported: ${schema}`, {
+          schemaId: id,
+        });
       }
       registry.registerSchema(schema);
     }
 
     // Register node schemas
     for (const [id, schema] of Object.entries(config.nodeSchemas)) {
-      if (typeof schema === 'string') {
+      if (typeof schema === "string") {
         // Schema is a file path - not supported in this implementation
-        throw new InvalidSchemaError(
-          `Schema file paths not supported: ${schema}`,
-          { schemaId: id }
-        );
+        throw new InvalidSchemaError(`Schema file paths not supported: ${schema}`, {
+          schemaId: id,
+        });
       }
       registry.registerSchema(schema);
     }
@@ -1583,11 +1466,9 @@ export const Sidechain = {
     const backend =
       config.backend ??
       (await (async () => {
-        const { FilesystemBackend } = await import('../backends/filesystem.js');
+        const { FilesystemBackend } = await import("../backends/filesystem.js");
         return new FilesystemBackend(
-          config.nodeExtension !== undefined
-            ? { nodeExtension: config.nodeExtension }
-            : {}
+          config.nodeExtension !== undefined ? { nodeExtension: config.nodeExtension } : {},
         );
       })());
 
@@ -1597,7 +1478,7 @@ export const Sidechain = {
       registry,
       mounts,
       config.nodeExtension ?? DEFAULT_NODE_EXTENSION,
-      tokenSalt
+      tokenSalt,
     );
 
     return store;

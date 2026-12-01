@@ -15,10 +15,7 @@ Primary duplicated patterns: `Sidechain.open()` setup, schema definitions, mock 
 Create test configurations without boilerplate:
 
 ```typescript
-import {
-  createTestConfig,
-  createTestConfigWithMetadata,
-} from '../fixtures/index.js';
+import { createTestConfig, createTestConfigWithMetadata } from "../fixtures/index.js";
 
 // Minimal config
 const config = createTestConfig(tempDir);
@@ -35,7 +32,7 @@ const config = createTestConfigWithPlan(tempDir);
 Common pattern for integration tests:
 
 ```typescript
-import { setupTestStore, cleanupTestStore } from '../fixtures/index.js';
+import { setupTestStore, cleanupTestStore } from "../fixtures/index.js";
 
 let setup: TestStoreSetup;
 
@@ -52,10 +49,7 @@ afterEach(async () => {
 Setup with pre-created group:
 
 ```typescript
-import {
-  setupTestStoreWithGroup,
-  cleanupTestStore,
-} from '../fixtures/index.js';
+import { setupTestStoreWithGroup, cleanupTestStore } from "../fixtures/index.js";
 
 let setup: TestStoreSetup & { groupAddress: string };
 
@@ -74,13 +68,13 @@ afterEach(async () => {
 For CLI and MCP routing tests that don't need real storage:
 
 ```typescript
-import { createMockStore } from '../fixtures/index.js';
+import { createMockStore } from "../fixtures/index.js";
 
 const store = createMockStore();
 vi.mocked(store.get).mockResolvedValue({ metadata: {}, sections: [] });
 
-await store.get('test/path');
-expect(store.get).toHaveBeenCalledWith('test/path');
+await store.get("test/path");
+expect(store.get).toHaveBeenCalledWith("test/path");
 ```
 
 ## Files
@@ -99,7 +93,7 @@ import {
   createTestNodeSchemaWithMetadata,
   createTestPlanSchema,
   createTestGroupSchema,
-} from '../fixtures/index.js';
+} from "../fixtures/index.js";
 
 // Minimal node schema
 const schema = createTestNodeSchema();
@@ -112,8 +106,8 @@ const schema = createTestPlanSchema();
 
 // Custom group schema
 const schema = createTestGroupSchema([
-  { id: 'requirements', schema: 'test-node' },
-  { id: 'plan', schema: 'test-plan' },
+  { id: "requirements", schema: "test-node" },
+  { id: "plan", schema: "test-plan" },
 ]);
 ```
 

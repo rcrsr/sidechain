@@ -3,7 +3,7 @@
  * IC-10: Text content type validates string content
  */
 
-import type { ContentType } from '../types/content-type.js';
+import type { ContentType } from "../types/content-type.js";
 
 /**
  * Text content type for markdown prose
@@ -11,15 +11,15 @@ import type { ContentType } from '../types/content-type.js';
  * No items support
  */
 export const textContentType: ContentType = {
-  id: 'text',
-  description: 'Markdown prose stored as plain string',
+  id: "text",
+  description: "Markdown prose stored as plain string",
 
   /**
    * Validate content is a string
    * IC-10: Validates string content
    */
   validate(content: unknown): boolean {
-    return typeof content === 'string';
+    return typeof content === "string";
   },
 
   /**
@@ -27,8 +27,8 @@ export const textContentType: ContentType = {
    * Content is already a string, return as-is
    */
   serialize(content: unknown): string {
-    if (typeof content !== 'string') {
-      throw new TypeError('Text content must be a string');
+    if (typeof content !== "string") {
+      throw new TypeError("Text content must be a string");
     }
     return content;
   },
@@ -47,11 +47,11 @@ export const textContentType: ContentType = {
  * Concatenates string content with newline separator
  */
 export function appendTextContent(existing: string, addition: string): string {
-  if (typeof existing !== 'string' || typeof addition !== 'string') {
-    throw new TypeError('Both existing and addition must be strings');
+  if (typeof existing !== "string" || typeof addition !== "string") {
+    throw new TypeError("Both existing and addition must be strings");
   }
 
-  if (existing === '') {
+  if (existing === "") {
     return addition;
   }
 

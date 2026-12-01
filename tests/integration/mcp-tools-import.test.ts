@@ -5,54 +5,54 @@
  * Tests that handleToolsList correctly imports and returns TOOL_DEFINITIONS.
  */
 
-import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
-import * as path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn } from "node:child_process";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import type { GroupSchema, NodeSchema } from '../../src/types/schema.js';
-import { TOOL_DEFINITIONS } from '../../src/mcp/tools.js';
+import { TOOL_DEFINITIONS } from "../../src/mcp/tools.js";
+import type { GroupSchema, NodeSchema } from "../../src/types/schema.js";
 
-describe('MCP handleToolsList Integration', () => {
+describe("MCP handleToolsList Integration", () => {
   let tempDir: string;
   let configPath: string;
 
   beforeEach(async () => {
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'mcp-tools-test-'));
-    configPath = path.join(tempDir, 'sidechain.json');
+    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), "mcp-tools-test-"));
+    configPath = path.join(tempDir, "sidechain.json");
 
     const groupSchema: GroupSchema = {
-      'schema-id': 'test-group',
-      slots: [{ id: 'requirements', schema: 'test-node' }],
+      "schema-id": "test-group",
+      slots: [{ id: "requirements", schema: "test-node" }],
     };
 
     const nodeSchema: NodeSchema = {
-      'schema-id': 'test-node',
+      "schema-id": "test-node",
       metadata: {
-        required: ['schema-id'],
+        required: ["schema-id"],
         fields: {
-          'schema-id': { type: 'string' },
+          "schema-id": { type: "string" },
         },
       },
       sections: {
-        required: [{ id: 'overview', type: 'text' }],
+        required: [{ id: "overview", type: "text" }],
         optional: [],
       },
     };
 
     const config = {
       groupSchemas: {
-        'test-group': groupSchema,
+        "test-group": groupSchema,
       },
       nodeSchemas: {
-        'test-node': nodeSchema,
+        "test-node": nodeSchema,
       },
       mounts: {
-        main: { path: tempDir, groupSchema: 'test-group' },
+        main: { path: tempDir, groupSchema: "test-group" },
       },
-      nodeExtension: '.md',
+      nodeExtension: ".md",
     };
 
     await fs.writeFile(configPath, JSON.stringify(config, null, 2));
@@ -62,41 +62,41 @@ describe('MCP handleToolsList Integration', () => {
     await fs.rm(tempDir, { recursive: true, force: true });
   });
 
-  it('AC-13: handleToolsList returns imported TOOL_DEFINITIONS', async () => {
+  it("AC-13: handleToolsList returns imported TOOL_DEFINITIONS", async () => {
     // Arrange
-    const serverPath = path.resolve(__dirname, '../../dist/mcp/index.js');
+    const serverPath = path.resolve(__dirname, "../../dist/mcp/index.js");
 
-    const server = spawn('node', [serverPath], {
+    const server = spawn("node", [serverPath], {
       env: { ...process.env, MCP_CONFIG: configPath },
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ["pipe", "pipe", "pipe"],
     });
 
     const output: string[] = [];
 
-    server.stdout.on('data', (data: Buffer) => {
+    server.stdout.on("data", (data: Buffer) => {
       output.push(data.toString());
     });
 
     // Act
     // Send initialize first
     const initRequest = {
-      jsonrpc: '2.0',
+      jsonrpc: "2.0",
       id: 1,
-      method: 'initialize',
+      method: "initialize",
       params: {},
     };
 
-    server.stdin.write(JSON.stringify(initRequest) + '\n');
+    server.stdin.write(JSON.stringify(initRequest) + "\n");
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     // Send tools/list request
     const toolsRequest = {
-      jsonrpc: '2.0',
+      jsonrpc: "2.0",
       id: 2,
-      method: 'tools/list',
+      method: "tools/list",
     };
 
-    server.stdin.write(JSON.stringify(toolsRequest) + '\n');
+    server.stdin.write(JSON.stringify(toolsRequest) + "\n");
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     server.kill();
@@ -104,8 +104,8 @@ describe('MCP handleToolsList Integration', () => {
     // Assert
     expect(output.length).toBeGreaterThan(1);
 
-    const toolsResponse = JSON.parse(output[1] ?? '{}');
-    expect(toolsResponse).toHaveProperty('result.tools');
+    const toolsResponse = JSON.parse(output[1] ?? "{}");
+    expect(toolsResponse).toHaveProperty("result.tools");
 
     const returnedTools = toolsResponse.result.tools as unknown[];
 
@@ -126,39 +126,35 @@ describe('MCP handleToolsList Integration', () => {
     }
   });
 
-  it('AC-13: Tool definitions match between module and server response', async () => {
+  it("AC-13: Tool definitions match between module and server response", async () => {
     // Arrange
-    const serverPath = path.resolve(__dirname, '../../dist/mcp/index.js');
+    const serverPath = path.resolve(__dirname, "../../dist/mcp/index.js");
 
-    const server = spawn('node', [serverPath], {
+    const server = spawn("node", [serverPath], {
       env: { ...process.env, MCP_CONFIG: configPath },
-      stdio: ['pipe', 'pipe', 'pipe'],
+      stdio: ["pipe", "pipe", "pipe"],
     });
 
     const output: string[] = [];
 
-    server.stdout.on('data', (data: Buffer) => {
+    server.stdout.on("data", (data: Buffer) => {
       output.push(data.toString());
     });
 
     // Act
-    server.stdin.write(
-      JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize' }) + '\n'
-    );
+    server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" }) + "\n");
     await new Promise((resolve) => setTimeout(resolve, 100));
 
-    server.stdin.write(
-      JSON.stringify({ jsonrpc: '2.0', id: 2, method: 'tools/list' }) + '\n'
-    );
+    server.stdin.write(JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) + "\n");
     await new Promise((resolve) => setTimeout(resolve, 500));
 
     server.kill();
 
     // Assert
-    const toolsResponse = JSON.parse(output[1] ?? '{}');
-    const returnedToolNames = (
-      toolsResponse.result.tools as Array<{ name: string }>
-    ).map((t) => t.name);
+    const toolsResponse = JSON.parse(output[1] ?? "{}");
+    const returnedToolNames = (toolsResponse.result.tools as Array<{ name: string }>).map(
+      (t) => t.name,
+    );
 
     const definedToolNames = TOOL_DEFINITIONS.map((t) => t.name);
 

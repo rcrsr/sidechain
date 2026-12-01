@@ -9,7 +9,7 @@
 export class SidechainError extends Error {
   constructor(
     public readonly code: string,
-    message: string
+    message: string,
   ) {
     super(message);
     this.name = this.constructor.name;
@@ -25,9 +25,9 @@ export class ValidationError extends SidechainError {
   constructor(
     public readonly path: string,
     message: string,
-    public readonly schema?: string
+    public readonly schema?: string,
   ) {
-    super('VALIDATION_ERROR', message);
+    super("VALIDATION_ERROR", message);
   }
 }
 
@@ -38,9 +38,9 @@ export class ValidationError extends SidechainError {
 export class NotFoundError extends SidechainError {
   constructor(
     public readonly path: string,
-    message: string
+    message: string,
   ) {
-    super('NOT_FOUND', message);
+    super("NOT_FOUND", message);
   }
 }
 
@@ -51,9 +51,9 @@ export class NotFoundError extends SidechainError {
 export class SectionNotFoundError extends SidechainError {
   constructor(
     public readonly path: string,
-    message: string
+    message: string,
   ) {
-    super('SECTION_NOT_FOUND', message);
+    super("SECTION_NOT_FOUND", message);
   }
 }
 
@@ -66,9 +66,9 @@ export class StaleTokenError extends SidechainError {
     public readonly path: string,
     message: string,
     public readonly current: unknown,
-    public readonly token: string
+    public readonly token: string,
   ) {
-    super('STALE_TOKEN', message);
+    super("STALE_TOKEN", message);
   }
 }
 
@@ -79,9 +79,9 @@ export class StaleTokenError extends SidechainError {
 export class InvalidSchemaError extends SidechainError {
   constructor(
     message: string,
-    public readonly details?: unknown
+    public readonly details?: unknown,
   ) {
-    super('INVALID_SCHEMA', message);
+    super("INVALID_SCHEMA", message);
   }
 }
 
@@ -92,9 +92,9 @@ export class InvalidSchemaError extends SidechainError {
 export class SchemaNotFoundError extends SidechainError {
   constructor(
     public readonly schema: string,
-    message: string
+    message: string,
   ) {
-    super('SCHEMA_NOT_FOUND', message);
+    super("SCHEMA_NOT_FOUND", message);
   }
 }
 
@@ -106,9 +106,9 @@ export class PatternMismatchError extends SidechainError {
   constructor(
     public readonly path: string,
     public readonly pattern: string,
-    message: string
+    message: string,
   ) {
-    super('PATTERN_MISMATCH', message);
+    super("PATTERN_MISMATCH", message);
   }
 }
 
@@ -118,7 +118,7 @@ export class PatternMismatchError extends SidechainError {
  */
 export class NameNotFoundError extends SidechainError {
   constructor(message: string) {
-    super('NAME_NOT_FOUND', message);
+    super("NAME_NOT_FOUND", message);
   }
 }
 
@@ -128,6 +128,6 @@ export class NameNotFoundError extends SidechainError {
  */
 export class MappingError extends SidechainError {
   constructor(message: string) {
-    super('MAPPING_ERROR', message);
+    super("MAPPING_ERROR", message);
   }
 }

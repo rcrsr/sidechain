@@ -3,15 +3,14 @@
  * Provides common patterns for temp directory management and store initialization
  */
 
-import * as fs from 'node:fs/promises';
-import * as os from 'node:os';
-import * as path from 'node:path';
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 
-import { Sidechain } from '../../src/core/store.js';
-import type { SidechainConfig } from '../../src/types/config.js';
-import type { Store } from '../../src/types/store.js';
-
-import { createTestConfig } from './config.js';
+import { Sidechain } from "../../src/core/store.js";
+import type { SidechainConfig } from "../../src/types/config.js";
+import type { Store } from "../../src/types/store.js";
+import { createTestConfig } from "./config.js";
 
 /**
  * Result from setupTestStore
@@ -27,7 +26,7 @@ export interface TestStoreSetup {
  * Call cleanupTempDir in afterEach to remove
  */
 export async function createTempDir(): Promise<string> {
-  return await fs.mkdtemp(path.join(os.tmpdir(), 'sidechain-test-'));
+  return await fs.mkdtemp(path.join(os.tmpdir(), "sidechain-test-"));
 }
 
 /**
@@ -58,13 +57,13 @@ export async function cleanupTempDir(tempDir: string): Promise<void> {
  * ```
  */
 export async function setupTestStore(
-  configOrBuilder?: SidechainConfig | ((tempDir: string) => SidechainConfig)
+  configOrBuilder?: SidechainConfig | ((tempDir: string) => SidechainConfig),
 ): Promise<TestStoreSetup> {
   const tempDir = await createTempDir();
-  const groupsDir = path.join(tempDir, 'groups');
+  const groupsDir = path.join(tempDir, "groups");
 
   let finalConfig: SidechainConfig;
-  if (typeof configOrBuilder === 'function') {
+  if (typeof configOrBuilder === "function") {
     finalConfig = configOrBuilder(tempDir);
   } else {
     finalConfig = configOrBuilder ?? createTestConfig(tempDir);
@@ -95,10 +94,10 @@ export async function cleanupTestStore(setup: TestStoreSetup): Promise<void> {
  */
 export async function setupTestStoreWithGroup(
   configOrBuilder?: SidechainConfig | ((tempDir: string) => SidechainConfig),
-  groupId: string = 'test-group'
+  groupId: string = "test-group",
 ): Promise<TestStoreSetup & { groupAddress: string }> {
   const setup = await setupTestStore(configOrBuilder);
-  const result = await setup.store.createGroup(groupId, { client: 'test' });
+  const result = await setup.store.createGroup(groupId, { client: "test" });
 
   return {
     ...setup,

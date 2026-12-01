@@ -4,7 +4,7 @@
  * IR-4..6: addCollectionItem, updateCollectionItem, removeCollectionItem
  */
 
-import type { CollectionItem, ContentType } from '../types/content-type.js';
+import type { CollectionItem, ContentType } from "../types/content-type.js";
 
 /**
  * Collection content type for structured item lists
@@ -13,8 +13,8 @@ import type { CollectionItem, ContentType } from '../types/content-type.js';
  * Items are separated by \n\n---\n\n in the serialized string
  */
 export const collectionContentType: ContentType = {
-  id: 'collection',
-  description: 'Collection of items with optional body content',
+  id: "collection",
+  description: "Collection of items with optional body content",
 
   /**
    * Validate content is CollectionItem[]
@@ -41,16 +41,16 @@ export const collectionContentType: ContentType = {
    */
   serialize(content: unknown): string {
     if (!Array.isArray(content)) {
-      throw new TypeError('Collection content must be an array');
+      throw new TypeError("Collection content must be an array");
     }
 
     const items = content as CollectionItem[];
 
     if (items.length === 0) {
-      return '';
+      return "";
     }
 
-    return items.map(serializeCollectionItem).join('\n\n---\n\n');
+    return items.map(serializeCollectionItem).join("\n\n---\n\n");
   },
 
   /**
@@ -63,7 +63,7 @@ export const collectionContentType: ContentType = {
       return [];
     }
 
-    const blocks = text.split('\n\n---\n\n');
+    const blocks = text.split("\n\n---\n\n");
     return blocks.map(parseCollectionItem);
   },
 };
@@ -74,17 +74,17 @@ export const collectionContentType: ContentType = {
  * Optional: body (string)
  */
 function isValidCollectionItem(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
   const item = value as Record<string, unknown>;
 
-  if (typeof item['id'] !== 'string' || typeof item['title'] !== 'string') {
+  if (typeof item["id"] !== "string" || typeof item["title"] !== "string") {
     return false;
   }
 
-  if (item['body'] !== undefined && typeof item['body'] !== 'string') {
+  if (item["body"] !== undefined && typeof item["body"] !== "string") {
     return false;
   }
 
@@ -99,7 +99,7 @@ function isValidCollectionItem(value: unknown): boolean {
 function serializeCollectionItem(item: CollectionItem): string {
   const heading = `### ${item.id}: ${item.title}`;
 
-  if (item.body !== undefined && item.body !== '') {
+  if (item.body !== undefined && item.body !== "") {
     return `${heading}\n\n${item.body}`;
   }
 
@@ -113,9 +113,9 @@ function serializeCollectionItem(item: CollectionItem): string {
  */
 function parseCollectionItem(block: string): CollectionItem {
   const trimmedBlock = block.trim();
-  const lines = trimmedBlock.split('\n');
+  const lines = trimmedBlock.split("\n");
 
-  const headingLine = lines[0] ?? '';
+  const headingLine = lines[0] ?? "";
   const headingPattern = /^### ([^:]+): (.+)$/;
   const match = headingPattern.exec(headingLine);
 
@@ -123,11 +123,11 @@ function parseCollectionItem(block: string): CollectionItem {
     throw new TypeError(`Invalid collection item heading: ${headingLine}`);
   }
 
-  const id = match[1]?.trim() ?? '';
-  const title = match[2]?.trim() ?? '';
+  const id = match[1]?.trim() ?? "";
+  const title = match[2]?.trim() ?? "";
 
   // Everything after heading line and the blank line separator is body
-  const afterHeading = lines.slice(1).join('\n');
+  const afterHeading = lines.slice(1).join("\n");
   // Remove leading/trailing blank lines only; items no longer end with ---
   const bodyRaw = afterHeading.trim();
 
@@ -144,14 +144,14 @@ function parseCollectionItem(block: string): CollectionItem {
  */
 export function addCollectionItem(
   content: CollectionItem[],
-  item: CollectionItem
+  item: CollectionItem,
 ): CollectionItem[] {
   if (!item.id) {
-    throw new TypeError('Collection item must have id');
+    throw new TypeError("Collection item must have id");
   }
 
   if (!item.title) {
-    throw new TypeError('Collection item must have title');
+    throw new TypeError("Collection item must have title");
   }
 
   if (content.some((i) => i.id === item.id)) {
@@ -169,7 +169,7 @@ export function addCollectionItem(
 export function updateCollectionItem(
   content: CollectionItem[],
   id: string,
-  data: Partial<CollectionItem>
+  data: Partial<CollectionItem>,
 ): CollectionItem[] {
   const index = content.findIndex((i) => i.id === id);
 
@@ -194,10 +194,7 @@ export function updateCollectionItem(
  * IR-6: Pure function returning new array without item
  * EC-5: Throws TypeError if item not found
  */
-export function removeCollectionItem(
-  content: CollectionItem[],
-  id: string
-): CollectionItem[] {
+export function removeCollectionItem(content: CollectionItem[], id: string): CollectionItem[] {
   const index = content.findIndex((i) => i.id === id);
 
   if (index === -1) {

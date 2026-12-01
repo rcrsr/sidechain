@@ -2,7 +2,7 @@
  * Section operations interface
  */
 
-import type { TokenOpts } from './metadata.js';
+import type { TokenOpts } from "./metadata.js";
 
 /**
  * Section summary in list responses
@@ -59,7 +59,7 @@ export interface SectionOps {
     path: string,
     sectionId: string,
     content: unknown,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{ token: string; nodeToken: string }>;
 
   /**
@@ -69,7 +69,7 @@ export interface SectionOps {
     path: string,
     sectionId: string,
     content: unknown,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{ token: string; nodeToken: string }>;
 
   /**
@@ -79,23 +79,16 @@ export interface SectionOps {
     path: string,
     sectionId: string,
     type: string,
-    content: unknown
+    content: unknown,
   ): Promise<{ token: string; nodeToken: string }>;
 
   /**
    * Remove a dynamic section
    */
-  removeSection(
-    path: string,
-    sectionId: string
-  ): Promise<{ nodeToken: string }>;
+  removeSection(path: string, sectionId: string): Promise<{ nodeToken: string }>;
 
   /**
    * Populate multiple sections atomically with optional token
    */
-  populate(
-    path: string,
-    data: PopulateData,
-    opts?: TokenOpts
-  ): Promise<PopulateResult>;
+  populate(path: string, data: PopulateData, opts?: TokenOpts): Promise<PopulateResult>;
 }

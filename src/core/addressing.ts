@@ -3,8 +3,8 @@
  * Handles hierarchical addressing: <group>/<slot>/<section>/<item>
  */
 
-import { GROUP_ADDRESS_PREFIX } from '../shared/constants.js';
-import { NameNotFoundError } from './errors.js';
+import { GROUP_ADDRESS_PREFIX } from "../shared/constants.js";
+import { NameNotFoundError } from "./errors.js";
 
 /**
  * Parsed path components
@@ -25,11 +25,11 @@ export interface ParsedPath {
  */
 export function parsePath(path: string): ParsedPath {
   // Validate against path traversal attacks
-  if (path.includes('..')) {
-    throw new Error('Path traversal not allowed');
+  if (path.includes("..")) {
+    throw new Error("Path traversal not allowed");
   }
 
-  const parts = path.split('/').filter((p) => p.length > 0);
+  const parts = path.split("/").filter((p) => p.length > 0);
   const result: ParsedPath = { isMeta: false };
 
   if (parts.length === 0) {
@@ -55,7 +55,7 @@ export function parsePath(path: string): ParsedPath {
   }
 
   // Check for @meta path
-  if (parts[2] === '@meta') {
+  if (parts[2] === "@meta") {
     result.isMeta = true;
     const field = parts[3];
     if (parts.length > 3 && field) {
@@ -89,10 +89,10 @@ export function slugify(text: string): string {
   return text
     .toLowerCase()
     .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 /**
@@ -114,9 +114,7 @@ export class InMemoryAddressResolver implements AddressResolver {
   resolve(friendlyName: string): Promise<string> {
     const address = this.mappings.get(friendlyName);
     if (!address) {
-      throw new NameNotFoundError(
-        `No address mapping found for name: ${friendlyName}`
-      );
+      throw new NameNotFoundError(`No address mapping found for name: ${friendlyName}`);
     }
     return Promise.resolve(address);
   }
@@ -153,6 +151,6 @@ export function generateGroupAddress(schemaId: string, salt: string): string {
     hash = (hash << 5) - hash + char;
     hash = hash & hash;
   }
-  const hex = Math.abs(hash).toString(16).padStart(16, '0');
+  const hex = Math.abs(hash).toString(16).padStart(16, "0");
   return `${GROUP_ADDRESS_PREFIX}${hex}`;
 }

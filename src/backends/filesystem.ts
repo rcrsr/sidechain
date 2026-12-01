@@ -17,19 +17,13 @@
  * - exists: check file/directory existence [IR-30]
  */
 
-import * as fs from 'node:fs/promises';
-import * as path from 'node:path';
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
 
-import { parse as parseYaml, stringify as stringifyYaml } from 'yaml';
+import { parse as parseYaml, stringify as stringifyYaml } from "yaml";
 
-import { DEFAULT_NODE_EXTENSION } from '../shared/constants.js';
-import type {
-  Backend,
-  GroupEntry,
-  GroupMeta,
-  RawNode,
-  SlotDef,
-} from './interface.js';
+import { DEFAULT_NODE_EXTENSION } from "../shared/constants.js";
+import type { Backend, GroupEntry, GroupMeta, RawNode, SlotDef } from "./interface.js";
 
 /**
  * Filesystem backend configuration
@@ -58,25 +52,21 @@ export class FilesystemBackend implements Backend {
    * No sections by default (empty file after frontmatter)
    * After slot file loop, writes _meta.json with group metadata
    */
-  async createGroup(
-    resolvedPath: string,
-    slots: SlotDef[],
-    meta: GroupMeta
-  ): Promise<void> {
+  async createGroup(resolvedPath: string, slots: SlotDef[], meta: GroupMeta): Promise<void> {
     // Create directory
     await fs.mkdir(resolvedPath, { recursive: true });
 
     // Create slot files with default frontmatter
     for (const slot of slots) {
       const filePath = path.join(resolvedPath, `${slot.id}${this.extension}`);
-      const metadata = { 'schema-id': slot.schema };
+      const metadata = { "schema-id": slot.schema };
       const content = this.serializeNode({ metadata, sections: {} });
-      await fs.writeFile(filePath, content, 'utf-8');
+      await fs.writeFile(filePath, content, "utf-8");
     }
 
     // Write _meta.json
-    const metaPath = path.join(resolvedPath, '_meta.json');
-    await fs.writeFile(metaPath, JSON.stringify(meta, null, 2), 'utf-8');
+    const metaPath = path.join(resolvedPath, "_meta.json");
+    await fs.writeFile(metaPath, JSON.stringify(meta, null, 2), "utf-8");
   }
 
   /**
@@ -88,10 +78,10 @@ export class FilesystemBackend implements Backend {
    * and returns default metadata with inferred schema, name: null, client: "unknown", created: ""
    */
   async readGroupMeta(resolvedPath: string): Promise<GroupMeta> {
-    const metaPath = path.join(resolvedPath, '_meta.json');
+    const metaPath = path.join(resolvedPath, "_meta.json");
 
     try {
-      const content = await fs.readFile(metaPath, 'utf-8');
+      const content = await fs.readFile(metaPath, "utf-8");
       const parsed = JSON.parse(content) as GroupMeta;
       return parsed;
     } catch {
@@ -99,20 +89,18 @@ export class FilesystemBackend implements Backend {
       // EC-1: Return default metadata with inferred schema
       try {
         const groupFiles = await fs.readdir(resolvedPath);
-        const firstSlotFile = groupFiles.find((f) =>
-          f.endsWith(this.extension)
-        );
+        const firstSlotFile = groupFiles.find((f) => f.endsWith(this.extension));
 
         if (firstSlotFile !== undefined) {
           const slotPath = path.join(resolvedPath, firstSlotFile);
           const node = await this.readNodeFromFile(slotPath);
-          const schemaId = node.metadata['schema-id'];
+          const schemaId = node.metadata["schema-id"];
 
           return {
-            schema: typeof schemaId === 'string' ? schemaId : '',
+            schema: typeof schemaId === "string" ? schemaId : "",
             name: null,
-            client: 'unknown',
-            created: '',
+            client: "unknown",
+            created: "",
           };
         }
       } catch {
@@ -121,10 +109,10 @@ export class FilesystemBackend implements Backend {
 
       // No slot files found - return empty default
       return {
-        schema: '',
+        schema: "",
         name: null,
-        client: 'unknown',
-        created: '',
+        client: "unknown",
+        created: "",
       };
     }
   }
@@ -157,29 +145,23 @@ export class FilesystemBackend implements Backend {
           // Read first slot file to get schema
           const groupPath = path.join(mountPath, item.name);
           const groupFiles = await fs.readdir(groupPath);
-          const firstSlotFile = groupFiles.find((f) =>
-            f.endsWith(this.extension)
-          );
+          const firstSlotFile = groupFiles.find((f) => f.endsWith(this.extension));
 
           if (firstSlotFile !== undefined) {
             const slotPath = path.join(groupPath, firstSlotFile);
             const node = await this.readNodeFromFile(slotPath);
-            const schemaId = node.metadata['schema-id'];
+            const schemaId = node.metadata["schema-id"];
 
             entries.push({
               id: item.name,
-              schema: typeof schemaId === 'string' ? schemaId : '',
+              schema: typeof schemaId === "string" ? schemaId : "",
             });
           }
         }
       }
     } catch (error) {
       // Mount path doesn't exist or can't be read - return empty array
-      if (
-        error instanceof Error &&
-        'code' in error &&
-        error.code === 'ENOENT'
-      ) {
+      if (error instanceof Error && "code" in error && error.code === "ENOENT") {
         return [];
       }
       throw error;
@@ -210,14 +192,10 @@ export class FilesystemBackend implements Backend {
    * Serializes sections as ## Heading\n{content}\n\n blocks
    * Writes to {resolvedPath}/{slot}{extension}
    */
-  async writeNode(
-    resolvedPath: string,
-    slot: string,
-    data: RawNode
-  ): Promise<void> {
+  async writeNode(resolvedPath: string, slot: string, data: RawNode): Promise<void> {
     const filePath = path.join(resolvedPath, `${slot}${this.extension}`);
     const content = this.serializeNode(data);
-    await fs.writeFile(filePath, content, 'utf-8');
+    await fs.writeFile(filePath, content, "utf-8");
   }
 
   /**
@@ -230,9 +208,7 @@ export class FilesystemBackend implements Backend {
   async exists(resolvedPath: string, slot?: string): Promise<boolean> {
     try {
       const targetPath =
-        slot !== undefined
-          ? path.join(resolvedPath, `${slot}${this.extension}`)
-          : resolvedPath;
+        slot !== undefined ? path.join(resolvedPath, `${slot}${this.extension}`) : resolvedPath;
 
       await fs.access(targetPath);
       return true;
@@ -246,7 +222,7 @@ export class FilesystemBackend implements Backend {
    * Internal helper for readNode and listGroups
    */
   private async readNodeFromFile(filePath: string): Promise<RawNode> {
-    const content = await fs.readFile(filePath, 'utf-8');
+    const content = await fs.readFile(filePath, "utf-8");
     return this.parseNode(content);
   }
 
@@ -266,11 +242,11 @@ export class FilesystemBackend implements Backend {
 
     if (frontmatterMatch !== null) {
       const yamlContent = frontmatterMatch[1];
-      if (yamlContent !== undefined && yamlContent.trim() !== '') {
+      if (yamlContent !== undefined && yamlContent.trim() !== "") {
         try {
           const parsed: unknown = parseYaml(yamlContent);
           metadata =
-            typeof parsed === 'object' && parsed !== null
+            typeof parsed === "object" && parsed !== null
               ? (parsed as Record<string, unknown>)
               : {};
         } catch {
@@ -326,26 +302,26 @@ export class FilesystemBackend implements Backend {
 
     // Serialize frontmatter
     const yamlResult = stringifyYaml(data.metadata);
-    const yamlContent = typeof yamlResult === 'string' ? yamlResult.trim() : '';
-    parts.push('---');
+    const yamlContent = typeof yamlResult === "string" ? yamlResult.trim() : "";
+    parts.push("---");
     parts.push(yamlContent);
-    parts.push('---');
-    parts.push('');
+    parts.push("---");
+    parts.push("");
 
     // Serialize sections from Record<string, string>
     for (const [sectionId, content] of Object.entries(data.sections)) {
       // Convert slug back to heading
       const heading = this.unslugify(sectionId);
       parts.push(`## ${heading}`);
-      parts.push('');
+      parts.push("");
 
-      if (content.trim() !== '') {
+      if (content.trim() !== "") {
         parts.push(content.trim());
-        parts.push('');
+        parts.push("");
       }
     }
 
-    return parts.join('\n');
+    return parts.join("\n");
   }
 
   /**
@@ -363,10 +339,10 @@ export class FilesystemBackend implements Backend {
     return text
       .toLowerCase()
       .trim()
-      .replace(/\s+/g, '-') // Spaces to hyphens
-      .replace(/[^a-z0-9-]/g, '') // Strip special chars
-      .replace(/-+/g, '-') // Collapse multiple hyphens
-      .replace(/^-|-$/g, ''); // Remove leading/trailing hyphens
+      .replace(/\s+/g, "-") // Spaces to hyphens
+      .replace(/[^a-z0-9-]/g, "") // Strip special chars
+      .replace(/-+/g, "-") // Collapse multiple hyphens
+      .replace(/^-|-$/g, ""); // Remove leading/trailing hyphens
   }
 
   /**
@@ -381,8 +357,8 @@ export class FilesystemBackend implements Backend {
    */
   private unslugify(slug: string): string {
     return slug
-      .split('-')
+      .split("-")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-      .join(' ');
+      .join(" ");
   }
 }

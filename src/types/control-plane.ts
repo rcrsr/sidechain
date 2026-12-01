@@ -2,7 +2,7 @@
  * Control plane operations interface
  */
 
-import type { GroupSchema, NodeSchema } from './schema.js';
+import type { GroupSchema, NodeSchema } from "./schema.js";
 
 /**
  * Mount entry in control plane

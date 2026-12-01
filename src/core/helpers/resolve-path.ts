@@ -4,9 +4,9 @@
  * resolves filesystem path, checks node existence, and reads raw node data.
  */
 
-import type { Backend, RawNode } from '../../types/backend.js';
-import { isValidGroupAddress } from '../addressing.js';
-import { NotFoundError } from '../errors.js';
+import type { Backend, RawNode } from "../../types/backend.js";
+import { isValidGroupAddress } from "../addressing.js";
+import { NotFoundError } from "../errors.js";
 
 /**
  * Resolved node with all components and raw data
@@ -39,10 +39,10 @@ export interface ResolvedNode {
 export async function resolveNodePath(
   path: string,
   backend: Backend,
-  resolveGroupPath: (group: string) => Promise<string>
+  resolveGroupPath: (group: string) => Promise<string>,
 ): Promise<ResolvedNode> {
   // Split path and filter empty segments (handles trailing slashes and empty segments)
-  const parts = path.split('/').filter((p) => p.length > 0);
+  const parts = path.split("/").filter((p) => p.length > 0);
 
   // EC-1: Path has fewer than 2 parts
   if (parts.length < 2) {

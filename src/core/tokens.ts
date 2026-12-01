@@ -3,17 +3,14 @@
  * Tokens are salted content hashes that prove caller saw current state
  */
 
-import * as crypto from 'node:crypto';
+import * as crypto from "node:crypto";
 
-import {
-  TOKEN_PREFIX_NODE,
-  TOKEN_PREFIX_SECTION,
-} from '../shared/constants.js';
+import { TOKEN_PREFIX_NODE, TOKEN_PREFIX_SECTION } from "../shared/constants.js";
 
 /**
  * Enforcement mode for token validation
  */
-export type TokenMode = 'permissive' | 'strict';
+export type TokenMode = "permissive" | "strict";
 
 /**
  * Generate a node token covering all metadata and sections
@@ -49,12 +46,12 @@ export function validateToken(
   providedToken: string | undefined,
   currentContent: unknown,
   salt: string,
-  mode: TokenMode
+  mode: TokenMode,
 ): boolean {
   // Token not provided
   if (providedToken === undefined) {
     // AC-23: Permissive mode allows tokenless writes
-    if (mode === 'permissive') {
+    if (mode === "permissive") {
       return true;
     }
     // AC-24: Strict mode rejects tokenless writes
@@ -62,11 +59,7 @@ export function validateToken(
   }
 
   // Token provided - verify it matches current content
-  const currentToken = generateTokenForContent(
-    providedToken,
-    currentContent,
-    salt
-  );
+  const currentToken = generateTokenForContent(providedToken, currentContent, salt);
   return providedToken === currentToken;
 }
 
@@ -75,18 +68,14 @@ export function validateToken(
  * Salts prevent token forgery (only sidechain can produce valid tokens)
  */
 export function generateSalt(): string {
-  return crypto.randomBytes(32).toString('hex');
+  return crypto.randomBytes(32).toString("hex");
 }
 
 /**
  * Generate token for content, inferring type from provided token prefix
  * Internal helper that preserves token scope (node vs section)
  */
-function generateTokenForContent(
-  providedToken: string,
-  content: unknown,
-  salt: string
-): string {
+function generateTokenForContent(providedToken: string, content: unknown, salt: string): string {
   if (providedToken.startsWith(TOKEN_PREFIX_NODE)) {
     return generateNodeToken(content, salt);
   }
@@ -94,7 +83,7 @@ function generateTokenForContent(
     return generateSectionToken(content, salt);
   }
   // Invalid token prefix - will not match, causing validation failure
-  return '';
+  return "";
 }
 
 /**
@@ -105,5 +94,5 @@ function generateTokenForContent(
 function hashContent(content: unknown, salt: string): string {
   const serialized = JSON.stringify(content);
   const salted = `${salt}:${serialized}`;
-  return crypto.createHash('sha256').update(salted, 'utf8').digest('hex');
+  return crypto.createHash("sha256").update(salted, "utf8").digest("hex");
 }

@@ -48,11 +48,7 @@ export interface Backend {
    * Create a new group directory with slot definitions
    * IR-1: createGroup gains required meta parameter (§CORE.1.1)
    */
-  createGroup(
-    resolvedPath: string,
-    slots: SlotDef[],
-    meta: GroupMeta
-  ): Promise<void>;
+  createGroup(resolvedPath: string, slots: SlotDef[], meta: GroupMeta): Promise<void>;
 
   /**
    * Read group metadata from manifest file

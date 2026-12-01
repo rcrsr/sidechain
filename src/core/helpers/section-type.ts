@@ -3,8 +3,8 @@
  * IR-2: Consolidate section type resolution logic
  */
 
-import type { NodeSchema } from '../../types/schema.js';
-import { matchDynamicPattern } from '../schema.js';
+import type { NodeSchema } from "../../types/schema.js";
+import { matchDynamicPattern } from "../schema.js";
 
 /**
  * Resolve section type from node schema
@@ -24,27 +24,20 @@ import { matchDynamicPattern } from '../schema.js';
  *
  * Never throws; always returns a valid content type string.
  */
-export function resolveSectionType(
-  nodeSchema: NodeSchema,
-  sectionId: string
-): string {
+export function resolveSectionType(nodeSchema: NodeSchema, sectionId: string): string {
   // AC-34: Return 'text' when nodeSchema.sections is undefined
   if (nodeSchema.sections === undefined) {
-    return 'text';
+    return "text";
   }
 
   // Check required sections first
-  const requiredSection = nodeSchema.sections.required?.find(
-    (s) => s.id === sectionId
-  );
+  const requiredSection = nodeSchema.sections.required?.find((s) => s.id === sectionId);
   if (requiredSection !== undefined) {
     return requiredSection.type;
   }
 
   // Check optional sections
-  const optionalSection = nodeSchema.sections.optional?.find(
-    (s) => s.id === sectionId
-  );
+  const optionalSection = nodeSchema.sections.optional?.find((s) => s.id === sectionId);
   if (optionalSection !== undefined) {
     return optionalSection.type;
   }
@@ -52,12 +45,12 @@ export function resolveSectionType(
   // Check dynamic section patterns
   if (nodeSchema.sections.dynamic !== undefined) {
     for (const dynamicDef of nodeSchema.sections.dynamic) {
-      if (matchDynamicPattern(sectionId, dynamicDef['id-pattern'])) {
+      if (matchDynamicPattern(sectionId, dynamicDef["id-pattern"])) {
         return dynamicDef.type;
       }
     }
   }
 
   // Default to 'text' when no schema declaration matches
-  return 'text';
+  return "text";
 }

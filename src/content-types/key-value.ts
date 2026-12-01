@@ -6,7 +6,7 @@
  * IR-22: removeKVPair - removes a KVPair by key
  */
 
-import type { ContentType, KVPair } from '../types/content-type.js';
+import type { ContentType, KVPair } from "../types/content-type.js";
 
 /**
  * Key-value content type for storing key-value pairs
@@ -14,8 +14,8 @@ import type { ContentType, KVPair } from '../types/content-type.js';
  * BC-4: values containing colons round-trip correctly (split on first `:` only)
  */
 export const keyValueContentType: ContentType = {
-  id: 'key-value',
-  description: 'Key-value pairs for structured metadata and configuration',
+  id: "key-value",
+  description: "Key-value pairs for structured metadata and configuration",
 
   /**
    * Validate content matches KVPair[] shape
@@ -42,16 +42,16 @@ export const keyValueContentType: ContentType = {
    */
   serialize(content: unknown): string {
     if (!Array.isArray(content)) {
-      throw new TypeError('Key-value content must be an array');
+      throw new TypeError("Key-value content must be an array");
     }
 
     const pairs = content as KVPair[];
 
     if (pairs.length === 0) {
-      return '';
+      return "";
     }
 
-    return pairs.map((pair) => `${pair.key}: ${pair.value}`).join('\n');
+    return pairs.map((pair) => `${pair.key}: ${pair.value}`).join("\n");
   },
 
   /**
@@ -60,15 +60,15 @@ export const keyValueContentType: ContentType = {
    * BC-4: Values with colons (e.g. `url: https://example.com`) round-trip correctly
    */
   deserialize(text: string): KVPair[] {
-    const lines = text.split('\n');
+    const lines = text.split("\n");
     const pairs: KVPair[] = [];
 
     for (const line of lines) {
-      if (line.trim() === '') {
+      if (line.trim() === "") {
         continue;
       }
 
-      const colonIndex = line.indexOf(':');
+      const colonIndex = line.indexOf(":");
 
       if (colonIndex === -1) {
         continue;
@@ -90,17 +90,17 @@ export const keyValueContentType: ContentType = {
  * Validate KVPair structure
  */
 function isValidKVPair(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
   const item = value as Record<string, unknown>;
 
-  if (typeof item['key'] !== 'string' || typeof item['value'] !== 'string') {
+  if (typeof item["key"] !== "string" || typeof item["value"] !== "string") {
     return false;
   }
 
-  if (item['type'] !== undefined && typeof item['type'] !== 'string') {
+  if (item["type"] !== undefined && typeof item["type"] !== "string") {
     return false;
   }
 
@@ -115,11 +115,11 @@ function isValidKVPair(value: unknown): boolean {
  */
 export function addKVPair(content: KVPair[], pair: KVPair): KVPair[] {
   if (!pair.key) {
-    throw new TypeError('KV pair must have key');
+    throw new TypeError("KV pair must have key");
   }
 
   if (!pair.value) {
-    throw new TypeError('KV pair must have value');
+    throw new TypeError("KV pair must have value");
   }
 
   if (content.some((p) => p.key === pair.key)) {
@@ -134,11 +134,7 @@ export function addKVPair(content: KVPair[], pair: KVPair): KVPair[] {
  * IR-21: updateKVPair(content, key, data) returns new KVPair[]
  * EC-23: Key not found throws TypeError
  */
-export function updateKVPair(
-  content: KVPair[],
-  key: string,
-  data: Partial<KVPair>
-): KVPair[] {
+export function updateKVPair(content: KVPair[], key: string, data: Partial<KVPair>): KVPair[] {
   const index = content.findIndex((p) => p.key === key);
 
   if (index === -1) {

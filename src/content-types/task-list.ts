@@ -4,7 +4,7 @@
  * AC-15: item.add dispatches by content type and validates data
  */
 
-import type { ContentType, TaskItem } from '../types/content-type.js';
+import type { ContentType, TaskItem } from "../types/content-type.js";
 
 /**
  * Task-list content structure
@@ -21,32 +21,32 @@ export interface TaskListContent {
  * Markdown format: [x] **ID** `[TAG]` →[ref] Title + indented body + > Notes:
  */
 export const taskListContentType: ContentType = {
-  id: 'task-list',
-  description: 'Task list with status tracking and structured items',
+  id: "task-list",
+  description: "Task list with status tracking and structured items",
 
   /**
    * Validate content matches task-list shape
    * IC-11: Validates items array structure
    */
   validate(content: unknown): boolean {
-    if (typeof content !== 'object' || content === null) {
+    if (typeof content !== "object" || content === null) {
       return false;
     }
 
     const obj = content as Record<string, unknown>;
 
     // Check title field
-    if (typeof obj['title'] !== 'string') {
+    if (typeof obj["title"] !== "string") {
       return false;
     }
 
     // Check items is an array
-    if (!Array.isArray(obj['items'])) {
+    if (!Array.isArray(obj["items"])) {
       return false;
     }
 
     // Validate each item
-    for (const item of obj['items']) {
+    for (const item of obj["items"]) {
       if (!isValidTaskItem(item)) {
         return false;
       }
@@ -61,7 +61,7 @@ export const taskListContentType: ContentType = {
    */
   serialize(content: unknown): string {
     if (!this.validate(content)) {
-      throw new TypeError('Task-list content must match TaskListContent shape');
+      throw new TypeError("Task-list content must match TaskListContent shape");
     }
 
     const taskList = content as TaskListContent;
@@ -70,7 +70,7 @@ export const taskListContentType: ContentType = {
     // Add title if present
     if (taskList.title) {
       lines.push(`# ${taskList.title}`);
-      lines.push('');
+      lines.push("");
     }
 
     // Serialize each item
@@ -78,7 +78,7 @@ export const taskListContentType: ContentType = {
       lines.push(...serializeTaskItem(item));
     }
 
-    return lines.join('\n');
+    return lines.join("\n");
   },
 
   /**
@@ -86,18 +86,18 @@ export const taskListContentType: ContentType = {
    * Parses markdown format into structured TaskListContent
    */
   deserialize(text: string): TaskListContent {
-    const lines = text.split('\n');
+    const lines = text.split("\n");
     const items: TaskItem[] = [];
-    let title = '';
+    let title = "";
     let i = 0;
 
     // Parse title if present
     const firstLine = lines[i];
-    if (firstLine?.startsWith('# ')) {
+    if (firstLine?.startsWith("# ")) {
       title = firstLine.slice(2).trim();
       i++;
       // Skip blank line after title
-      if (lines[i] === '') {
+      if (lines[i] === "") {
         i++;
       }
     }
@@ -124,51 +124,51 @@ export const taskListContentType: ContentType = {
  * IC-11: Validates required fields and types
  */
 function isValidTaskItem(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
   const item = value as Record<string, unknown>;
 
   // Required fields
-  if (typeof item['id'] !== 'string' || typeof item['title'] !== 'string') {
+  if (typeof item["id"] !== "string" || typeof item["title"] !== "string") {
     return false;
   }
 
-  if (typeof item['status'] !== 'string') {
+  if (typeof item["status"] !== "string") {
     return false;
   }
 
   // Optional fields type checks
-  if (item['tags'] !== undefined && !Array.isArray(item['tags'])) {
+  if (item["tags"] !== undefined && !Array.isArray(item["tags"])) {
     return false;
   }
 
-  if (item['tags'] !== undefined) {
-    for (const tag of item['tags']) {
-      if (typeof tag !== 'string') {
+  if (item["tags"] !== undefined) {
+    for (const tag of item["tags"]) {
+      if (typeof tag !== "string") {
         return false;
       }
     }
   }
 
-  if (item['refs'] !== undefined && !Array.isArray(item['refs'])) {
+  if (item["refs"] !== undefined && !Array.isArray(item["refs"])) {
     return false;
   }
 
-  if (item['refs'] !== undefined) {
-    for (const ref of item['refs']) {
-      if (typeof ref !== 'string') {
+  if (item["refs"] !== undefined) {
+    for (const ref of item["refs"]) {
+      if (typeof ref !== "string") {
         return false;
       }
     }
   }
 
-  if (item['body'] !== undefined && typeof item['body'] !== 'string') {
+  if (item["body"] !== undefined && typeof item["body"] !== "string") {
     return false;
   }
 
-  if (item['notes'] !== undefined && typeof item['notes'] !== 'string') {
+  if (item["notes"] !== undefined && typeof item["notes"] !== "string") {
     return false;
   }
 
@@ -185,26 +185,22 @@ function serializeTaskItem(item: TaskItem): string[] {
   const lines: string[] = [];
 
   // Status checkbox
-  const checkbox = item.status === 'done' ? '[x]' : '[ ]';
+  const checkbox = item.status === "done" ? "[x]" : "[ ]";
 
   // Tags
   const tags =
-    item.tags && item.tags.length > 0
-      ? item.tags.map((t) => `\`[${t}]\``).join(' ') + ' '
-      : '';
+    item.tags && item.tags.length > 0 ? item.tags.map((t) => `\`[${t}]\``).join(" ") + " " : "";
 
   // Refs
   const refs =
-    item.refs && item.refs.length > 0
-      ? item.refs.map((r) => `→[${r}]`).join(' ') + ' '
-      : '';
+    item.refs && item.refs.length > 0 ? item.refs.map((r) => `→[${r}]`).join(" ") + " " : "";
 
   // Main line
   lines.push(`${checkbox} **${item.id}** ${tags}${refs}${item.title}`);
 
   // Body (indented)
   if (item.body) {
-    const bodyLines = item.body.split('\n');
+    const bodyLines = item.body.split("\n");
     for (const bodyLine of bodyLines) {
       lines.push(`  ${bodyLine}`);
     }
@@ -216,7 +212,7 @@ function serializeTaskItem(item: TaskItem): string[] {
   }
 
   // Blank line after item
-  lines.push('');
+  lines.push("");
 
   return lines;
 }
@@ -227,7 +223,7 @@ function serializeTaskItem(item: TaskItem): string[] {
  */
 function parseTaskItem(
   lines: readonly string[],
-  startIndex: number
+  startIndex: number,
 ): { item: TaskItem; nextIndex: number } {
   const firstLine = lines[startIndex];
 
@@ -236,8 +232,7 @@ function parseTaskItem(
   }
 
   // Parse first line: [x] **ID** `[TAG]` →[ref] Title
-  const pattern =
-    /^\[([x ])\] \*\*([^*]+)\*\*\s*((?:`\[[^\]]+\]`\s*)*)((?:→\[[^\]]+\]\s*)*)(.*)/;
+  const pattern = /^\[([x ])\] \*\*([^*]+)\*\*\s*((?:`\[[^\]]+\]`\s*)*)((?:→\[[^\]]+\]\s*)*)(.*)/;
   const match = pattern.exec(firstLine);
 
   if (!match) {
@@ -254,7 +249,7 @@ function parseTaskItem(
     throw new Error(`Invalid task item format at line ${startIndex}`);
   }
 
-  const status = statusChar === 'x' ? 'done' : 'todo';
+  const status = statusChar === "x" ? "done" : "todo";
 
   // Parse tags
   const tags: string[] = [];
@@ -303,7 +298,7 @@ function parseTaskItem(
     }
 
     // Parse body (indented lines)
-    if (line.startsWith('  ')) {
+    if (line.startsWith("  ")) {
       bodyLines.push(line.slice(2));
     }
 
@@ -325,7 +320,7 @@ function parseTaskItem(
     item.refs = refs;
   }
   if (bodyLines.length > 0) {
-    item.body = bodyLines.join('\n');
+    item.body = bodyLines.join("\n");
   }
   if (notes !== undefined) {
     item.notes = notes;
@@ -338,18 +333,15 @@ function parseTaskItem(
  * Add item to task-list content
  * AC-15: Validates required fields (id, title)
  */
-export function addTaskItem(
-  content: TaskListContent,
-  item: TaskItem
-): TaskListContent {
+export function addTaskItem(content: TaskListContent, item: TaskItem): TaskListContent {
   // Validate required fields
   if (!item.id || !item.title) {
-    throw new TypeError('Task item must have id and title');
+    throw new TypeError("Task item must have id and title");
   }
 
   // Validate item structure
   if (!isValidTaskItem(item)) {
-    throw new TypeError('Invalid task item structure');
+    throw new TypeError("Invalid task item structure");
   }
 
   // Check for duplicate ID
@@ -370,7 +362,7 @@ export function addTaskItem(
 export function updateTaskItem(
   content: TaskListContent,
   id: string,
-  updates: Partial<TaskItem>
+  updates: Partial<TaskItem>,
 ): TaskListContent {
   const index = content.items.findIndex((i) => i.id === id);
 
@@ -383,11 +375,11 @@ export function updateTaskItem(
     throw new Error(`Task item at index ${index} is undefined`);
   }
 
-  const updatedItem = { ...existingItem, ...updates } as TaskItem;
+  const updatedItem = { ...existingItem, ...updates };
 
   // Validate updated item
   if (!isValidTaskItem(updatedItem)) {
-    throw new TypeError('Invalid task item after update');
+    throw new TypeError("Invalid task item after update");
   }
 
   const newItems = [...content.items];
@@ -403,10 +395,7 @@ export function updateTaskItem(
  * Remove item from task-list content
  * IC-11: Removes item by ID
  */
-export function removeTaskItem(
-  content: TaskListContent,
-  id: string
-): TaskListContent {
+export function removeTaskItem(content: TaskListContent, id: string): TaskListContent {
   const index = content.items.findIndex((i) => i.id === id);
 
   if (index === -1) {

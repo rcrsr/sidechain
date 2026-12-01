@@ -2,7 +2,7 @@
  * Content type definitions and registry interface
  */
 
-import type { ContentTypeId } from './schema.js';
+import type { ContentTypeId } from "./schema.js";
 
 /**
  * Task item in task-list content type
@@ -40,7 +40,7 @@ export interface ChecklistItem {
  */
 export interface ColumnDef {
   id: string;
-  type: 'string' | 'number' | 'boolean' | 'date';
+  type: "string" | "number" | "boolean" | "date";
   label?: string;
 }
 

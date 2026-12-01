@@ -2,8 +2,8 @@
  * Configuration schema types
  */
 
-import type { Backend } from './backend.js';
-import type { GroupSchema, NodeSchema } from './schema.js';
+import type { Backend } from "./backend.js";
+import type { GroupSchema, NodeSchema } from "./schema.js";
 
 /**
  * Mount definition in configuration

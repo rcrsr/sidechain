@@ -6,7 +6,7 @@
  * IR-18: removeRef removes a reference by id
  */
 
-import type { ContentType, Ref } from '../types/content-type.js';
+import type { ContentType, Ref } from "../types/content-type.js";
 
 /**
  * Serialization format per line:
@@ -30,8 +30,8 @@ import type { ContentType, Ref } from '../types/content-type.js';
  * IR-15: id = 'reference-list', validate/serialize/deserialize Ref[]
  */
 export const referenceListContentType: ContentType = {
-  id: 'reference-list',
-  description: 'List of typed references to other nodes or external targets',
+  id: "reference-list",
+  description: "List of typed references to other nodes or external targets",
 
   /**
    * Validate content is a Ref[] with valid shapes
@@ -57,29 +57,29 @@ export const referenceListContentType: ContentType = {
    */
   serialize(content: unknown): string {
     if (!Array.isArray(content)) {
-      throw new TypeError('Reference list content must be an array');
+      throw new TypeError("Reference list content must be an array");
     }
 
     const refs = content as Ref[];
 
     if (refs.length === 0) {
-      return '';
+      return "";
     }
 
-    return refs.map(serializeRef).join('\n');
+    return refs.map(serializeRef).join("\n");
   },
 
   /**
    * Deserialize reference lines back to Ref[]
    */
   deserialize(text: string): Ref[] {
-    if (text.trim() === '') {
+    if (text.trim() === "") {
       return [];
     }
 
     return text
-      .split('\n')
-      .filter((line) => line.trim() !== '')
+      .split("\n")
+      .filter((line) => line.trim() !== "")
       .map(deserializeRef);
   },
 };
@@ -88,29 +88,29 @@ export const referenceListContentType: ContentType = {
  * Validate a single Ref structure
  */
 function isValidRef(value: unknown): boolean {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
   const obj = value as Record<string, unknown>;
 
   // target is required
-  if (typeof obj['target'] !== 'string' || obj['target'] === '') {
+  if (typeof obj["target"] !== "string" || obj["target"] === "") {
     return false;
   }
 
   // id is optional but must be string if present
-  if (obj['id'] !== undefined && typeof obj['id'] !== 'string') {
+  if (obj["id"] !== undefined && typeof obj["id"] !== "string") {
     return false;
   }
 
   // relation is optional but must be string if present
-  if (obj['relation'] !== undefined && typeof obj['relation'] !== 'string') {
+  if (obj["relation"] !== undefined && typeof obj["relation"] !== "string") {
     return false;
   }
 
   // label is optional but must be string if present
-  if (obj['label'] !== undefined && typeof obj['label'] !== 'string') {
+  if (obj["label"] !== undefined && typeof obj["label"] !== "string") {
     return false;
   }
 
@@ -123,11 +123,9 @@ function isValidRef(value: unknown): boolean {
  * The label segment is omitted when undefined.
  */
 function serializeRef(ref: Ref): string {
-  const id = ref.id ?? '';
+  const id = ref.id ?? "";
   const relationTarget =
-    ref.relation !== undefined
-      ? `${ref.relation} -> ${ref.target}`
-      : ` -> ${ref.target}`;
+    ref.relation !== undefined ? `${ref.relation} -> ${ref.target}` : ` -> ${ref.target}`;
 
   const base = `${id} | ${relationTarget}`;
 
@@ -140,14 +138,14 @@ function serializeRef(ref: Ref): string {
  */
 function deserializeRef(line: string): Ref {
   // Split on " | " to get [idPart, relationTargetPart, ...labelParts]
-  const segments = line.split(' | ');
+  const segments = line.split(" | ");
 
-  const idPart = segments[0] ?? '';
-  const relationTargetPart = segments[1] ?? '';
-  const labelPart = segments.slice(2).join(' | ');
+  const idPart = segments[0] ?? "";
+  const relationTargetPart = segments[1] ?? "";
+  const labelPart = segments.slice(2).join(" | ");
 
   // Parse relation and target from "{relation} -> {target}" or "-> {target}"
-  const arrowIndex = relationTargetPart.indexOf(' -> ');
+  const arrowIndex = relationTargetPart.indexOf(" -> ");
   let relation: string | undefined;
   let target: string;
 
@@ -157,12 +155,12 @@ function deserializeRef(line: string): Ref {
   } else {
     const beforeArrow = relationTargetPart.slice(0, arrowIndex).trim();
     target = relationTargetPart.slice(arrowIndex + 4).trim();
-    relation = beforeArrow !== '' ? beforeArrow : undefined;
+    relation = beforeArrow !== "" ? beforeArrow : undefined;
   }
 
   const ref: Ref = { target };
 
-  if (idPart.trim() !== '') {
+  if (idPart.trim() !== "") {
     ref.id = idPart.trim();
   }
 
@@ -170,7 +168,7 @@ function deserializeRef(line: string): Ref {
     ref.relation = relation;
   }
 
-  if (labelPart !== '') {
+  if (labelPart !== "") {
     ref.label = labelPart;
   }
 
@@ -187,12 +185,11 @@ function deserializeRef(line: string): Ref {
 export function addRef(content: Ref[], ref: Ref): Ref[] {
   // EC-16: target is required
   if (!ref.target) {
-    throw new TypeError('Reference must have target');
+    throw new TypeError("Reference must have target");
   }
 
   // Auto-generate id if absent
-  const id =
-    ref.id ?? `ref-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+  const id = ref.id ?? `ref-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 
   // EC-18: Duplicate id check
   if (content.some((r) => r.id === id)) {
@@ -209,11 +206,7 @@ export function addRef(content: Ref[], ref: Ref): Ref[] {
  * IR-17: updateRef(content, id, data) → Ref[]
  * EC-19: Ref not found → TypeError "Reference with id '{id}' not found"
  */
-export function updateRef(
-  content: Ref[],
-  id: string,
-  data: Partial<Ref>
-): Ref[] {
+export function updateRef(content: Ref[], id: string, data: Partial<Ref>): Ref[] {
   const index = content.findIndex((r) => r.id === id);
 
   if (index === -1) {

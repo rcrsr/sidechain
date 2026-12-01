@@ -6,29 +6,24 @@
  * IR-14: removeRow
  */
 
-import type {
-  ColumnDef,
-  ContentType,
-  Row,
-  TableContent,
-} from '../types/content-type.js';
+import type { ColumnDef, ContentType, Row, TableContent } from "../types/content-type.js";
 
 /**
  * Validate a ColumnDef object
  */
 function isValidColumnDef(value: unknown): value is ColumnDef {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
   const obj = value as Record<string, unknown>;
-  if (typeof obj['id'] !== 'string') {
+  if (typeof obj["id"] !== "string") {
     return false;
   }
-  const validTypes = ['string', 'number', 'boolean', 'date'];
-  if (!validTypes.includes(obj['type'] as string)) {
+  const validTypes = ["string", "number", "boolean", "date"];
+  if (!validTypes.includes(obj["type"] as string)) {
     return false;
   }
-  if (obj['label'] !== undefined && typeof obj['label'] !== 'string') {
+  if (obj["label"] !== undefined && typeof obj["label"] !== "string") {
     return false;
   }
   return true;
@@ -38,11 +33,11 @@ function isValidColumnDef(value: unknown): value is ColumnDef {
  * Validate a Row object
  */
 function isValidRow(value: unknown): value is Row {
-  if (typeof value !== 'object' || value === null) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
   const obj = value as Record<string, unknown>;
-  return typeof obj['id'] === 'string';
+  return typeof obj["id"] === "string";
 }
 
 /**
@@ -50,35 +45,35 @@ function isValidRow(value: unknown): value is Row {
  * Markdown format: | col1 | col2 | header, | --- | --- | separator, data rows
  */
 export const tableContentType: ContentType = {
-  id: 'table',
-  description: 'Structured table with typed columns and rows',
+  id: "table",
+  description: "Structured table with typed columns and rows",
 
   /**
    * Validate content matches TableContent shape
    * EC-13: Non-object content → TypeError in serialize; validate returns false
    */
   validate(content: unknown): boolean {
-    if (typeof content !== 'object' || content === null) {
+    if (typeof content !== "object" || content === null) {
       return false;
     }
 
     const obj = content as Record<string, unknown>;
 
-    if (!Array.isArray(obj['columns'])) {
+    if (!Array.isArray(obj["columns"])) {
       return false;
     }
 
-    if (!Array.isArray(obj['rows'])) {
+    if (!Array.isArray(obj["rows"])) {
       return false;
     }
 
-    for (const col of obj['columns']) {
+    for (const col of obj["columns"]) {
       if (!isValidColumnDef(col)) {
         return false;
       }
     }
 
-    for (const row of obj['rows']) {
+    for (const row of obj["rows"]) {
       if (!isValidRow(row)) {
         return false;
       }
@@ -97,7 +92,7 @@ export const tableContentType: ContentType = {
    */
   serialize(content: unknown): string {
     if (!this.validate(content)) {
-      throw new TypeError('Table content must have columns and rows');
+      throw new TypeError("Table content must have columns and rows");
     }
 
     const table = content as TableContent;
@@ -105,21 +100,18 @@ export const tableContentType: ContentType = {
 
     if (table.columns.length === 0) {
       // BC-6: zero columns → single empty cell table
-      lines.push('| |');
-      lines.push('| --- |');
-      return lines.join('\n');
+      lines.push("| |");
+      lines.push("| --- |");
+      return lines.join("\n");
     }
 
     // Header row: 'id' as implicit first column, then label ?? id for each column
-    const headerCells = [
-      'id',
-      ...table.columns.map((col) => col.label ?? col.id),
-    ];
-    lines.push(`| ${headerCells.join(' | ')} |`);
+    const headerCells = ["id", ...table.columns.map((col) => col.label ?? col.id)];
+    lines.push(`| ${headerCells.join(" | ")} |`);
 
     // Separator row
-    const separatorCells = headerCells.map(() => '---');
-    lines.push(`| ${separatorCells.join(' | ')} |`);
+    const separatorCells = headerCells.map(() => "---");
+    lines.push(`| ${separatorCells.join(" | ")} |`);
 
     // Data rows: row.id first, then values keyed by column id
     for (const row of table.rows) {
@@ -128,18 +120,18 @@ export const tableContentType: ContentType = {
         ...table.columns.map((col) => {
           const value = row[col.id];
           if (value === undefined || value === null) {
-            return '';
+            return "";
           }
-          if (typeof value === 'object') {
+          if (typeof value === "object") {
             return JSON.stringify(value);
           }
           return String(value as string | number | boolean);
         }),
       ];
-      lines.push(`| ${cells.join(' | ')} |`);
+      lines.push(`| ${cells.join(" | ")} |`);
     }
 
-    return lines.join('\n');
+    return lines.join("\n");
   },
 
   /**
@@ -148,7 +140,7 @@ export const tableContentType: ContentType = {
    * Column ids are derived from header cell text (treated as ids)
    */
   deserialize(text: string): TableContent {
-    const lines = text.split('\n').filter((line) => line.trim() !== '');
+    const lines = text.split("\n").filter((line) => line.trim() !== "");
 
     const headerLine = lines[0];
     const separatorLine = lines[1];
@@ -162,7 +154,7 @@ export const tableContentType: ContentType = {
       const headerCells = parseTableRow(headerLine);
 
       // BC-6: single empty cell → 0 columns
-      if (headerCells.length === 1 && headerCells[0] === '') {
+      if (headerCells.length === 1 && headerCells[0] === "") {
         return { columns: [], rows: [] };
       }
 
@@ -170,7 +162,7 @@ export const tableContentType: ContentType = {
       for (let i = 1; i < headerCells.length; i++) {
         const cell = headerCells[i];
         if (cell !== undefined) {
-          columns.push({ id: cell, type: 'string' });
+          columns.push({ id: cell, type: "string" });
         }
       }
     }
@@ -189,7 +181,7 @@ export const tableContentType: ContentType = {
         continue;
       }
       const cells = parseTableRow(line);
-      const rowId = cells[0] ?? '';
+      const rowId = cells[0] ?? "";
       const row: Row = { id: rowId };
       for (let j = 0; j < columns.length; j++) {
         const col = columns[j];
@@ -213,9 +205,9 @@ export const tableContentType: ContentType = {
 function parseTableRow(line: string): string[] {
   const trimmed = line.trim();
   // Remove leading and trailing pipes
-  const inner = trimmed.startsWith('|') ? trimmed.slice(1) : trimmed;
-  const withoutTrailing = inner.endsWith('|') ? inner.slice(0, -1) : inner;
-  return withoutTrailing.split('|').map((cell) => cell.trim());
+  const inner = trimmed.startsWith("|") ? trimmed.slice(1) : trimmed;
+  const withoutTrailing = inner.endsWith("|") ? inner.slice(0, -1) : inner;
+  return withoutTrailing.split("|").map((cell) => cell.trim());
 }
 
 /**
@@ -236,8 +228,8 @@ function isSeparatorRow(line: string): boolean {
  */
 export function addRow(content: TableContent, row: Row): TableContent {
   // EC-12: Validate id present
-  if (!('id' in row)) {
-    throw new TypeError('Row must have id');
+  if (!("id" in row)) {
+    throw new TypeError("Row must have id");
   }
 
   // EC-14: Check for duplicate id
@@ -248,7 +240,7 @@ export function addRow(content: TableContent, row: Row): TableContent {
   // EC-11: Validate all row keys (except id) are valid column ids
   const columnIds = new Set(content.columns.map((c) => c.id));
   for (const key of Object.keys(row)) {
-    if (key === 'id') {
+    if (key === "id") {
       continue;
     }
     if (!columnIds.has(key)) {
@@ -268,11 +260,7 @@ export function addRow(content: TableContent, row: Row): TableContent {
  * EC-11: Row key not in columns → TypeError
  * EC-15: Row not found → TypeError
  */
-export function updateRow(
-  content: TableContent,
-  id: string,
-  data: Partial<Row>
-): TableContent {
+export function updateRow(content: TableContent, id: string, data: Partial<Row>): TableContent {
   const index = content.rows.findIndex((r) => r.id === id);
 
   // EC-15: Row not found
@@ -283,7 +271,7 @@ export function updateRow(
   // EC-11: Validate all keys in data (except id) are valid column ids
   const columnIds = new Set(content.columns.map((c) => c.id));
   for (const key of Object.keys(data)) {
-    if (key === 'id') {
+    if (key === "id") {
       continue;
     }
     if (!columnIds.has(key)) {

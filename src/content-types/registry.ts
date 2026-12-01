@@ -4,26 +4,26 @@
  * IR-2: listContentTypes returns all entries sorted alphabetically by id
  */
 
-import { ValidationError } from '../core/errors.js';
-import type { ContentType } from '../types/content-type.js';
-import type { ContentTypeEntry } from '../types/control-plane.js';
-import type { ContentTypeId } from '../types/schema.js';
-import { checklistContentType } from './checklist.js';
-import { collectionContentType } from './collection.js';
-import { keyValueContentType } from './key-value.js';
-import { referenceListContentType } from './reference-list.js';
-import { tableContentType } from './table.js';
-import { taskListContentType } from './task-list.js';
-import { textContentType } from './text.js';
+import { ValidationError } from "../core/errors.js";
+import type { ContentType } from "../types/content-type.js";
+import type { ContentTypeEntry } from "../types/control-plane.js";
+import type { ContentTypeId } from "../types/schema.js";
+import { checklistContentType } from "./checklist.js";
+import { collectionContentType } from "./collection.js";
+import { keyValueContentType } from "./key-value.js";
+import { referenceListContentType } from "./reference-list.js";
+import { tableContentType } from "./table.js";
+import { taskListContentType } from "./task-list.js";
+import { textContentType } from "./text.js";
 
 const REGISTRY = new Map<ContentTypeId, ContentType>([
-  ['checklist', checklistContentType],
-  ['collection', collectionContentType],
-  ['key-value', keyValueContentType],
-  ['reference-list', referenceListContentType],
-  ['table', tableContentType],
-  ['task-list', taskListContentType],
-  ['text', textContentType],
+  ["checklist", checklistContentType],
+  ["collection", collectionContentType],
+  ["key-value", keyValueContentType],
+  ["reference-list", referenceListContentType],
+  ["table", tableContentType],
+  ["task-list", taskListContentType],
+  ["text", textContentType],
 ]);
 
 /**

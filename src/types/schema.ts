@@ -5,14 +5,7 @@
 /**
  * Field type for metadata
  */
-export type FieldType =
-  | 'string'
-  | 'number'
-  | 'boolean'
-  | 'enum'
-  | 'date'
-  | 'ref'
-  | 'string[]';
+export type FieldType = "string" | "number" | "boolean" | "enum" | "date" | "ref" | "string[]";
 
 /**
  * Field definition in node metadata schema
@@ -29,13 +22,13 @@ export interface FieldDef {
  * Content type identifiers
  */
 export type ContentTypeId =
-  | 'text'
-  | 'task-list'
-  | 'collection'
-  | 'checklist'
-  | 'table'
-  | 'key-value'
-  | 'reference-list';
+  | "text"
+  | "task-list"
+  | "collection"
+  | "checklist"
+  | "table"
+  | "key-value"
+  | "reference-list";
 
 /**
  * Section definition in node schema
@@ -50,7 +43,7 @@ export interface SectionDef {
  * Dynamic section definition with pattern matching
  */
 export interface DynamicSectionDef {
-  'id-pattern': string;
+  "id-pattern": string;
   type: ContentTypeId;
   min?: number;
   description?: string;
@@ -60,7 +53,7 @@ export interface DynamicSectionDef {
  * Node schema defining metadata and sections
  */
 export interface NodeSchema {
-  'schema-id': string;
+  "schema-id": string;
   version?: string;
   description?: string;
   metadata?: {
@@ -86,7 +79,7 @@ export interface SlotDef {
  * Group schema defining slots
  */
 export interface GroupSchema {
-  'schema-id': string;
+  "schema-id": string;
   description?: string;
   slots: SlotDef[];
 }
@@ -100,8 +93,8 @@ export type SchemaDefinition = NodeSchema | GroupSchema;
  * Schema description for introspection
  */
 export interface SchemaDescription {
-  'schema-id': string;
-  type: 'node' | 'group';
+  "schema-id": string;
+  type: "node" | "group";
   description?: string;
 }
 
