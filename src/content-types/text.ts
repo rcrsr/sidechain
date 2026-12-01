@@ -4,6 +4,7 @@
  */
 
 import type { ContentType } from "../types/content-type.js";
+import { hasSectionHeadingLine } from "./safe-text.js";
 
 /**
  * Text content type for markdown prose
@@ -19,7 +20,7 @@ export const textContentType: ContentType = {
    * IC-10: Validates string content
    */
   validate(content: unknown): boolean {
-    return typeof content === "string";
+    return typeof content === "string" && !hasSectionHeadingLine(content);
   },
 
   /**

@@ -448,7 +448,9 @@ async function handleItemRemove(
   if (typeof args["item"] !== "string") {
     throw new Error("Missing required argument: item");
   }
-  const result = await store.item.remove(args["path"], args["section"], args["item"]);
+  const token = typeof args["token"] === "string" ? args["token"] : undefined;
+  const opts = token !== undefined ? { token } : undefined;
+  const result = await store.item.remove(args["path"], args["section"], args["item"], opts);
   return result;
 }
 

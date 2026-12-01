@@ -167,7 +167,8 @@ No hidden metadata directories. Git diffs are meaningful. Files work without sid
 
 ## Requirements
 
-- Node.js >= 18.0.0
+- Node.js >= 18.0.0 to run
+- Node.js >= 22.12.0 to develop (the test and lint toolchain requires it)
 
 ## License
 

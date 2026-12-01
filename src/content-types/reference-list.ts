@@ -7,6 +7,7 @@
  */
 
 import type { ContentType, Ref } from "../types/content-type.js";
+import { hasSectionHeadingLine } from "./safe-text.js";
 
 /**
  * Serialization format per line:
@@ -111,6 +112,23 @@ function isValidRef(value: unknown): boolean {
 
   // label is optional but must be string if present
   if (obj["label"] !== undefined && typeof obj["label"] !== "string") {
+    return false;
+  }
+
+  // One line per ref; " | " and " -> " are field delimiters
+  for (const field of ["id", "relation", "target"] as const) {
+    const text = obj[field];
+    if (typeof text === "string" && (/[\r\n|]/.test(text) || text !== text.trim())) {
+      return false;
+    }
+  }
+  if (typeof obj["relation"] === "string" && obj["relation"].includes(" -> ")) {
+    return false;
+  }
+  if (typeof obj["label"] === "string" && /[\r\n]/.test(obj["label"])) {
+    return false;
+  }
+  if (hasSectionHeadingLine(serializeRef(value as Ref))) {
     return false;
   }
 

@@ -7,6 +7,7 @@
  */
 
 import type { ChecklistItem, ContentType } from "../types/content-type.js";
+import { isCleanSingleLine } from "./safe-text.js";
 
 /**
  * Checklist content type for boolean checkbox items
@@ -109,6 +110,14 @@ function isValidChecklistItem(value: unknown): boolean {
   }
 
   if (typeof item["label"] !== "string") {
+    return false;
+  }
+
+  // The id is wrapped in ** and the label occupies the rest of one line
+  if (!isCleanSingleLine(item["id"]) || item["id"].includes("*")) {
+    return false;
+  }
+  if (!isCleanSingleLine(item["label"])) {
     return false;
   }
 

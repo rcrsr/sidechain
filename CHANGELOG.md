@@ -46,6 +46,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix 4 skipped tests via group-to-mount cache and cross-platform permission detection
 - Fix validateWriteToken to reject unrecognized token prefixes with StaleTokenError fallback
+- Fix `item.remove` to dispatch through the content type registry instead of task-list-only logic
+- Reject content that would inject structure (headings, item markers) on content type validation
+- Table headers serialize as `id:type`; tables written with the legacy header format still read correctly
+- Chain read tokens through session writes so consecutive writes no longer hit STALE_TOKEN
+- Group addresses use SHA-256 (64 hex digits) instead of a 31-bit hash; legacy addresses still resolve, and `createGroup` regenerates the address on collision instead of returning another group
+- Sanitize error messages: filesystem and parse errors no longer leak paths or stored content (ENOENT maps to NOT_FOUND, others to INTERNAL_ERROR); usage and validation errors keep their messages
+- Declare the `token` parameter in MCP tool input schemas
+- CLI accepts `--token` and JSON content flags for section writes
+- Add `devEngines` (Node >= 22.12.0) for the development toolchain; runtime `engines` stays >= 18
+- Build `dist/` in a vitest global setup so MCP integration tests never run a stale or missing build; raise test timeout to 15 s, harden the MCP test harness against non-JSON stdout
 
 ### Tests
 

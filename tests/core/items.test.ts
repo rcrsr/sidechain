@@ -112,17 +112,14 @@ describe("Item Operations", () => {
       checked: true,
     });
 
-    // Seed phase-1 with raw JSON for item.remove tests (item.remove uses JSON.parse).
-    const planFile = path.join(setup.groupsDir, groupAddress, "plan.md");
-    const fileContent = await fs.readFile(planFile, "utf-8");
-    const patchSection = (src: string, heading: string, json: string): string =>
-      src.replace(new RegExp(`(## ${heading}\\n)\\n?((?:## )|$)`, "s"), `$1\n${json}\n\n$2`);
-    const patched = patchSection(
-      fileContent,
-      "Phase 1",
-      '[{"id":"1.1","body":"Task 1"},{"id":"1.2","body":"Task 2"}]',
-    );
-    await fs.writeFile(planFile, patched, "utf-8");
+    // Seed phase-1 with valid task-list content for item.remove tests.
+    await store.writeSection(`${groupAddress}/plan`, "phase-1", {
+      title: "Phase 1",
+      items: [
+        { id: "1.1", title: "Task 1", status: "todo" },
+        { id: "1.2", title: "Task 2", status: "todo" },
+      ],
+    });
   });
 
   afterEach(async () => {
@@ -540,7 +537,7 @@ describe("Item Operations", () => {
   });
 
   describe("item.remove(path, section, item) - remove item", () => {
-    // IR-22: item.remove deletes item (uses JSON.parse on raw task-list JSON fixture)
+    // item.remove deserializes and serializes via the content type
     it("removes item from structured section", async () => {
       const result = await store.item.remove(`${groupAddress}/plan`, "phase-1", "1.1");
 
@@ -572,6 +569,85 @@ describe("Item Operations", () => {
 
       expect(r1.ok).toBe(true);
       expect(r2.ok).toBe(true);
+    });
+
+    it("removes the item from stored task-list content and returns tokens", async () => {
+      const result = await store.item.remove(`${groupAddress}/plan`, "phase-1", "1.1");
+
+      const section = await store.section(`${groupAddress}/plan`, "phase-1");
+      expect((section.content as { items: { id: string }[] }).items.map((i) => i.id)).toEqual([
+        "1.2",
+      ]);
+      expect(result.token).toBe(section.token);
+    });
+
+    it("removes a key-value pair by key", async () => {
+      await store.item.add(`${groupAddress}/plan`, "meta", { key: "k1", value: "v1" });
+
+      await store.item.remove(`${groupAddress}/plan`, "meta", "k1");
+
+      const section = await store.section(`${groupAddress}/plan`, "meta");
+      expect(section.content).toEqual([]);
+    });
+
+    it("rejects remove with a stale section token", async () => {
+      await expect(
+        store.item.remove(`${groupAddress}/plan`, "phase-1", "1.1", { token: "sc_t_sec_stale" }),
+      ).rejects.toThrow(StaleTokenError);
+    });
+
+    it("rejects remove on a text section", async () => {
+      await expect(store.item.remove(`${groupAddress}/plan`, "notes", "x")).rejects.toThrow(
+        ValidationError,
+      );
+    });
+  });
+
+  describe("key-value, validation and token chaining", () => {
+    it("item.get finds a key-value pair by key", async () => {
+      await store.item.add(`${groupAddress}/plan`, "meta", { key: "k1", value: "v1" });
+
+      const result = await store.item.get(`${groupAddress}/plan`, "meta", "k1");
+
+      expect(result.content).toEqual({ key: "k1", value: "v1" });
+    });
+
+    it("item.update rejects changing an item id", async () => {
+      await expect(
+        store.item.update(`${groupAddress}/plan`, "checks", "chk-1", { id: "other" }),
+      ).rejects.toThrow(ValidationError);
+    });
+
+    it("item.add maps malformed stored content to ValidationError", async () => {
+      const planFile = path.join(setup.groupsDir, groupAddress, "plan.md");
+      const src = await fs.readFile(planFile, "utf-8");
+      await fs.writeFile(
+        planFile,
+        src.replace(/(## Items\n)\n*(?=## |$)/, "$1\nnot a collection item\n\n"),
+        "utf-8",
+      );
+
+      await expect(
+        store.item.add(`${groupAddress}/plan`, "items", { id: "a", title: "A" }),
+      ).rejects.toThrow(ValidationError);
+    });
+
+    it("item.add token is accepted by the next write", async () => {
+      const checks = await store.item.add(`${groupAddress}/plan`, "checks", {
+        id: "chk-9",
+        label: "L",
+        checked: false,
+      });
+
+      await expect(
+        store.item.update(
+          `${groupAddress}/plan`,
+          "checks",
+          "chk-9",
+          { checked: true },
+          { token: checks.token },
+        ),
+      ).resolves.toMatchObject({ ok: true });
     });
   });
 });

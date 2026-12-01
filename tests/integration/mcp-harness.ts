@@ -74,7 +74,13 @@ export function startMcpServer(configPath: string): McpTestServer {
       newline = buffer.indexOf("\n");
       if (line === "") continue;
 
-      const message = JSON.parse(line) as JsonRpcResponse;
+      let message: JsonRpcResponse;
+      try {
+        message = JSON.parse(line) as JsonRpcResponse;
+      } catch {
+        failAll(new Error(`non-JSON stdout: ${line}`));
+        continue;
+      }
       const p = pending.get(message.id);
       if (p !== undefined) {
         clearTimeout(p.timer);
@@ -88,7 +94,7 @@ export function startMcpServer(configPath: string): McpTestServer {
     stderr.push(data.toString());
   });
 
-  server.on("exit", (code, signal) => {
+  server.on("close", (code, signal) => {
     failAll(
       new Error(
         `MCP server exited (code ${String(code)}, signal ${String(signal)}). stderr: ${stderr.join("")}`,
@@ -142,7 +148,7 @@ export function startMcpServer(configPath: string): McpTestServer {
 
   const close = async (): Promise<void> => {
     if (server.exitCode !== null || server.signalCode !== null) return;
-    const exited = new Promise<void>((resolve) => server.once("exit", () => resolve()));
+    const exited = new Promise<void>((resolve) => server.once("close", () => resolve()));
     server.kill();
     await exited;
   };

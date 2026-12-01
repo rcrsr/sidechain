@@ -3,6 +3,8 @@
  * Handles hierarchical addressing: <group>/<slot>/<section>/<item>
  */
 
+import { createHash } from "node:crypto";
+
 import { GROUP_ADDRESS_PREFIX } from "../shared/constants.js";
 import { NameNotFoundError } from "./errors.js";
 
@@ -129,13 +131,17 @@ export class InMemoryAddressResolver implements AddressResolver {
   }
 }
 
+/** Accepts legacy 1-16 hex digit addresses and current 64 hex digit (sha256) addresses. */
+const GROUP_ADDRESS_PATTERN = new RegExp(
+  `^${GROUP_ADDRESS_PREFIX}(?:[a-f0-9]{1,16}|[a-f0-9]{64})$`,
+);
+
 /**
  * Validate that a string is a valid group address
  * Format: sc_g_<hex-hash>
  */
 export function isValidGroupAddress(address: string): boolean {
-  const pattern = new RegExp(`^${GROUP_ADDRESS_PREFIX}[a-f0-9]+$`);
-  return pattern.test(address);
+  return GROUP_ADDRESS_PATTERN.test(address);
 }
 
 /**
@@ -143,14 +149,6 @@ export function isValidGroupAddress(address: string): boolean {
  * Format: sc_g_<hex-hash>
  */
 export function generateGroupAddress(schemaId: string, salt: string): string {
-  // Simple implementation - in production would use crypto.createHash
-  const combined = `${schemaId}-${salt}`;
-  let hash = 0;
-  for (let i = 0; i < combined.length; i++) {
-    const char = combined.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash;
-  }
-  const hex = Math.abs(hash).toString(16).padStart(16, "0");
+  const hex = createHash("sha256").update(`${schemaId}-${salt}`).digest("hex");
   return `${GROUP_ADDRESS_PREFIX}${hex}`;
 }

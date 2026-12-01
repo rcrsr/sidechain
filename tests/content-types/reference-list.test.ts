@@ -225,6 +225,7 @@ describe("addRef", () => {
     expect(result).toHaveLength(1);
     const ref = result[0];
     expect(ref).toBeDefined();
+    if (!ref) throw new Error("expected a ref");
     expect(ref.id).toBeDefined();
     expect(typeof ref.id).toBe("string");
     expect(ref.id).toMatch(/^ref-\d+-[a-z0-9]+$/);

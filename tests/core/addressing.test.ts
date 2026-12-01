@@ -386,6 +386,12 @@ describe("isValidGroupAddress", () => {
     expect(isValidGroupAddress("sc_g_0000000000000000")).toBe(true);
   });
 
+  it("accepts 64-hex addresses and rejects lengths outside the supported ranges", () => {
+    expect(isValidGroupAddress(`sc_g_${"a".repeat(64)}`)).toBe(true);
+    expect(isValidGroupAddress(`sc_g_${"a".repeat(65)}`)).toBe(false);
+    expect(isValidGroupAddress(`sc_g_${"a".repeat(40)}`)).toBe(false);
+  });
+
   it("rejects invalid prefix", () => {
     expect(isValidGroupAddress("sc_x_7f3a9c2e")).toBe(false);
     expect(isValidGroupAddress("group_7f3a9c2e")).toBe(false);
@@ -416,7 +422,8 @@ describe("generateGroupAddress", () => {
   it("generates address with correct format", () => {
     const address = generateGroupAddress("initiative-schema", "random-salt");
 
-    expect(address).toMatch(/^sc_g_[a-f0-9]+$/);
+    expect(address).toMatch(/^sc_g_[a-f0-9]{64}$/);
+    expect(isValidGroupAddress(address)).toBe(true);
   });
 
   it("generates consistent address for same inputs", () => {

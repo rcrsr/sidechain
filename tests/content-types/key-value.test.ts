@@ -169,10 +169,10 @@ describe("addKVPair", () => {
     expect(() => addKVPair([], { key: "", value: "v" })).toThrow("KV pair must have key");
   });
 
-  // EC-20: Missing value throws TypeError
-  it("throws TypeError when value is missing (EC-20)", () => {
-    expect(() => addKVPair([], { key: "k", value: "" })).toThrow(TypeError);
-    expect(() => addKVPair([], { key: "k", value: "" })).toThrow("KV pair must have value");
+  it("accepts an empty-string value, matching validate", () => {
+    const result = addKVPair([], { key: "k", value: "" });
+    expect(result).toEqual([{ key: "k", value: "" }]);
+    expect(keyValueContentType.validate(result)).toBe(true);
   });
 
   // AC-15 / EC-21: Duplicate key throws TypeError naming the key

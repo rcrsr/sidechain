@@ -333,13 +333,34 @@ describe("Read Operations with Token Caching", () => {
       const mockResponse = {
         ok: true as const,
         path: "group/slot",
+        token: "section-token",
+        nodeToken: "node-token",
       };
       vi.mocked(mockStore.item.remove).mockResolvedValue(mockResponse);
 
       const result = await session.item.remove("group/slot", "phase-1", "1.1");
 
       expect(result).toEqual(mockResponse);
-      expect(mockStore.item.remove).toHaveBeenCalledWith("group/slot", "phase-1", "1.1");
+      expect(mockStore.item.remove).toHaveBeenCalledWith("group/slot", "phase-1", "1.1", undefined);
+    });
+
+    it("remove() forwards explicit token and caches returned tokens", async () => {
+      vi.mocked(mockStore.item.remove).mockResolvedValue({
+        ok: true as const,
+        path: "group/slot",
+        token: "section-token-new",
+        nodeToken: "node-token-new",
+      });
+
+      await session.item.remove("group/slot", "phase-1", "1.1", { token: "explicit" });
+      await session.item.remove("group/slot", "phase-1", "1.2");
+
+      expect(mockStore.item.remove).toHaveBeenNthCalledWith(1, "group/slot", "phase-1", "1.1", {
+        token: "explicit",
+      });
+      expect(mockStore.item.remove).toHaveBeenNthCalledWith(2, "group/slot", "phase-1", "1.2", {
+        token: "section-token-new",
+      });
     });
   });
 

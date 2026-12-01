@@ -123,12 +123,20 @@ export function formatError(error: unknown): ErrorResult {
       message: error.message,
     };
   } else if (error instanceof Error) {
-    // EC-25: Generic Error -> INTERNAL_ERROR
-    errorResult = {
-      ok: false,
-      error: "INTERNAL_ERROR",
-      message: error.message,
-    };
+    // Node errno errors (fs) and SyntaxErrors (JSON parse) can embed absolute
+    // paths or stored content, so they get generic messages. Plain Errors carry
+    // intentional usage messages and pass through.
+    const code = (error as NodeJS.ErrnoException).code;
+    if (typeof code === "string") {
+      errorResult =
+        code === "ENOENT"
+          ? { ok: false, error: "NOT_FOUND", message: "Resource not found" }
+          : { ok: false, error: "INTERNAL_ERROR", message: "Internal error" };
+    } else if (error instanceof SyntaxError) {
+      errorResult = { ok: false, error: "INTERNAL_ERROR", message: "Malformed stored data" };
+    } else {
+      errorResult = { ok: false, error: "INTERNAL_ERROR", message: error.message };
+    }
   } else {
     // EC-26: Non-Error value -> INTERNAL_ERROR, message='An unknown error occurred'
     errorResult = {

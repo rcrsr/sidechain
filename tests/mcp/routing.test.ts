@@ -761,6 +761,8 @@ describe("MCP Tool Routing", () => {
       vi.mocked(store.item.remove).mockResolvedValue({
         ok: true,
         path: "sc_g_123/plan",
+        token: "sc_t_sec_a",
+        nodeToken: "sc_t_node_a",
       });
 
       const result = await routeToolCall(
@@ -769,8 +771,32 @@ describe("MCP Tool Routing", () => {
         store,
       );
 
-      expect(store.item.remove).toHaveBeenCalledWith("sc_g_123/plan", "phase-1", "1.1");
-      expect(result).toEqual({ ok: true, path: "sc_g_123/plan" });
+      expect(store.item.remove).toHaveBeenCalledWith("sc_g_123/plan", "phase-1", "1.1", undefined);
+      expect(result).toEqual({
+        ok: true,
+        path: "sc_g_123/plan",
+        token: "sc_t_sec_a",
+        nodeToken: "sc_t_node_a",
+      });
+    });
+
+    test("forwards token argument as write opts", async () => {
+      vi.mocked(store.item.remove).mockResolvedValue({
+        ok: true,
+        path: "sc_g_123/plan",
+        token: "sc_t_sec_b",
+        nodeToken: "sc_t_node_b",
+      });
+
+      await routeToolCall(
+        "sidechain_item_remove",
+        { path: "sc_g_123/plan", section: "phase-1", item: "1.1", token: "sc_t_sec_x" },
+        store,
+      );
+
+      expect(store.item.remove).toHaveBeenCalledWith("sc_g_123/plan", "phase-1", "1.1", {
+        token: "sc_t_sec_x",
+      });
     });
   });
 

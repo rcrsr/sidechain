@@ -7,6 +7,7 @@
  */
 
 import type { ContentType, KVPair } from "../types/content-type.js";
+import { hasSectionHeadingLine, isCleanSingleLine } from "./safe-text.js";
 
 /**
  * Key-value content type for storing key-value pairs
@@ -104,6 +105,17 @@ function isValidKVPair(value: unknown): boolean {
     return false;
   }
 
+  // The key ends at the first ":" and each pair occupies exactly one line
+  if (!isCleanSingleLine(item["key"]) || item["key"].includes(":")) {
+    return false;
+  }
+  if (/[\r\n]/.test(item["value"]) || item["value"] !== item["value"].trim()) {
+    return false;
+  }
+  if (hasSectionHeadingLine(`${item["key"]}: ${item["value"]}`)) {
+    return false;
+  }
+
   return true;
 }
 
@@ -118,7 +130,7 @@ export function addKVPair(content: KVPair[], pair: KVPair): KVPair[] {
     throw new TypeError("KV pair must have key");
   }
 
-  if (!pair.value) {
+  if (pair.value === undefined) {
     throw new TypeError("KV pair must have value");
   }
 

@@ -5,6 +5,7 @@
  */
 
 import type { CollectionItem, ContentType } from "../types/content-type.js";
+import { hasStructureLine, isCleanSingleLine } from "./safe-text.js";
 
 /**
  * Collection content type for structured item lists
@@ -84,7 +85,19 @@ function isValidCollectionItem(value: unknown): boolean {
     return false;
   }
 
+  // The id is delimited by ":" and both id and title live on one heading line
+  if (!isCleanSingleLine(item["id"]) || item["id"].includes(":")) {
+    return false;
+  }
+  if (!isCleanSingleLine(item["title"])) {
+    return false;
+  }
+
   if (item["body"] !== undefined && typeof item["body"] !== "string") {
+    return false;
+  }
+
+  if (typeof item["body"] === "string" && hasStructureLine(item["body"])) {
     return false;
   }
 

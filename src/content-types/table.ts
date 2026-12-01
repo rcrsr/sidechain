@@ -7,6 +7,64 @@
  */
 
 import type { ColumnDef, ContentType, Row, TableContent } from "../types/content-type.js";
+import { isCleanSingleLine } from "./safe-text.js";
+
+const COLUMN_TYPES = ["string", "number", "boolean", "date"] as const;
+
+/** Header cell `Label (id:type)` */
+const LABELED_HEADER = /^(.+) \(([^:()|\s]+):(string|number|boolean|date)\)$/;
+/** Header cell `id:type` */
+const BARE_HEADER = /^([^:()|\s]+):(string|number|boolean|date)$/;
+
+/** Cell text must stay on one line and must not contain the cell delimiter. */
+function isSafeCellText(text: string): boolean {
+  return !/[\r\n|]/.test(text);
+}
+
+/** Render a cell value to text; undefined/null become empty. */
+function cellText(value: unknown): string {
+  if (value === undefined || value === null) {
+    return "";
+  }
+  if (typeof value === "object") {
+    return JSON.stringify(value);
+  }
+  return String(value as string | number | boolean);
+}
+
+function headerCell(col: ColumnDef): string {
+  return col.label !== undefined ? `${col.label} (${col.id}:${col.type})` : `${col.id}:${col.type}`;
+}
+
+function parseHeaderCell(cell: string): ColumnDef {
+  const labeled = LABELED_HEADER.exec(cell);
+  if (labeled?.[1] !== undefined && labeled[2] !== undefined && labeled[3] !== undefined) {
+    return { id: labeled[2], type: labeled[3] as ColumnDef["type"], label: labeled[1] };
+  }
+  const bare = BARE_HEADER.exec(cell);
+  if (bare?.[1] !== undefined && bare[2] !== undefined) {
+    return { id: bare[1], type: bare[2] as ColumnDef["type"] };
+  }
+  // Legacy plain header cell: the text is the label and a slug of it is the id
+  const slug = cell
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+  const id = slug === "" ? "col" : slug;
+  return id === cell ? { id, type: "string" } : { id, type: "string", label: cell };
+}
+
+/** Make column ids unique by suffixing -2, -3, ... on repeats. */
+function uniqueColumnId(id: string, taken: ReadonlySet<string>): string {
+  if (!taken.has(id)) {
+    return id;
+  }
+  let n = 2;
+  while (taken.has(`${id}-${n}`)) {
+    n++;
+  }
+  return `${id}-${n}`;
+}
 
 /**
  * Validate a ColumnDef object
@@ -19,11 +77,20 @@ function isValidColumnDef(value: unknown): value is ColumnDef {
   if (typeof obj["id"] !== "string") {
     return false;
   }
-  const validTypes = ["string", "number", "boolean", "date"];
-  if (!validTypes.includes(obj["type"] as string)) {
+  if (!(COLUMN_TYPES as readonly string[]).includes(obj["type"] as string)) {
     return false;
   }
   if (obj["label"] !== undefined && typeof obj["label"] !== "string") {
+    return false;
+  }
+  // The id is embedded as `id:type` in the header cell, so it cannot contain header delimiters
+  if (!isCleanSingleLine(obj["id"]) || !/^[^:()|\s]+$/.test(obj["id"])) {
+    return false;
+  }
+  if (
+    typeof obj["label"] === "string" &&
+    (!isCleanSingleLine(obj["label"]) || !isSafeCellText(obj["label"]))
+  ) {
     return false;
   }
   return true;
@@ -37,7 +104,7 @@ function isValidRow(value: unknown): value is Row {
     return false;
   }
   const obj = value as Record<string, unknown>;
-  return typeof obj["id"] === "string";
+  return typeof obj["id"] === "string" && isSafeCellText(obj["id"]);
 }
 
 /**
@@ -73,9 +140,22 @@ export const tableContentType: ContentType = {
       }
     }
 
+    const columns = obj["columns"] as ColumnDef[];
+    if (columns.length === 0 && obj["rows"].length > 0) {
+      return false;
+    }
+    if (new Set(columns.map((col) => col.id)).size !== columns.length) {
+      return false;
+    }
+
     for (const row of obj["rows"]) {
       if (!isValidRow(row)) {
         return false;
+      }
+      for (const col of columns) {
+        if (!isSafeCellText(cellText(row[col.id]))) {
+          return false;
+        }
       }
     }
 
@@ -84,7 +164,7 @@ export const tableContentType: ContentType = {
 
   /**
    * Serialize TableContent to markdown table
-   * Header: | label ?? id | ... |
+   * Header: | id | Label (colId:type) or colId:type | ... |
    * Separator: | --- | ... |
    * Data rows: | value | ... |
    * BC-2: Empty rows → header + separator only
@@ -106,7 +186,7 @@ export const tableContentType: ContentType = {
     }
 
     // Header row: 'id' as implicit first column, then label ?? id for each column
-    const headerCells = ["id", ...table.columns.map((col) => col.label ?? col.id)];
+    const headerCells = ["id", ...table.columns.map(headerCell)];
     lines.push(`| ${headerCells.join(" | ")} |`);
 
     // Separator row
@@ -115,19 +195,7 @@ export const tableContentType: ContentType = {
 
     // Data rows: row.id first, then values keyed by column id
     for (const row of table.rows) {
-      const cells = [
-        row.id,
-        ...table.columns.map((col) => {
-          const value = row[col.id];
-          if (value === undefined || value === null) {
-            return "";
-          }
-          if (typeof value === "object") {
-            return JSON.stringify(value);
-          }
-          return String(value as string | number | boolean);
-        }),
-      ];
+      const cells = [row.id, ...table.columns.map((col) => cellText(row[col.id]))];
       lines.push(`| ${cells.join(" | ")} |`);
     }
 
@@ -136,8 +204,9 @@ export const tableContentType: ContentType = {
 
   /**
    * Deserialize markdown table text to TableContent
-   * Maps column positions back to column ids (not labels)
-   * Column ids are derived from header cell text (treated as ids)
+   * Header cells `Label (id:type)` and `id:type` restore id, type and label;
+   * a legacy plain header cell becomes a string column with the cell as
+   * label and a slugified, de-duplicated id
    */
   deserialize(text: string): TableContent {
     const lines = text.split("\n").filter((line) => line.trim() !== "");
@@ -145,9 +214,7 @@ export const tableContentType: ContentType = {
     const headerLine = lines[0];
     const separatorLine = lines[1];
 
-    // Parse column ids from the header row
-    // The header text is the column id (round-trip: ids are written as labels
-    // only when a label differs from id, but deserialization uses position mapping)
+    // Parse column definitions from the header row
     const columns: ColumnDef[] = [];
 
     if (headerLine) {
@@ -162,7 +229,9 @@ export const tableContentType: ContentType = {
       for (let i = 1; i < headerCells.length; i++) {
         const cell = headerCells[i];
         if (cell !== undefined) {
-          columns.push({ id: cell, type: "string" });
+          const parsed = parseHeaderCell(cell);
+          const id = uniqueColumnId(parsed.id, new Set(columns.map((c) => c.id)));
+          columns.push({ ...parsed, id });
         }
       }
     }

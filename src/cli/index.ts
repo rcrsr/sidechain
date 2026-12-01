@@ -19,6 +19,7 @@ import { formatError } from "../shared/format-error.js";
 import type { SidechainConfig } from "../types/config.js";
 import type { ControlPlane } from "../types/control-plane.js";
 import type { Store } from "../types/store.js";
+import { parseContentFlag, requireContentFlag, tokenOptions } from "./content-flags.js";
 
 /**
  * Parse command-line arguments into command, args, and flags
@@ -227,14 +228,17 @@ async function routeCommand(
     }
 
     case "write-section": {
-      // sidechain write-section <path> <id> --content <text>
+      // sidechain write-section <path> <id> --content <text|json> [--token <t>]
+      // --content is parsed as JSON only when it yields an object or array
+      // (structured sections); everything else, including text that happens to
+      // be valid JSON such as `123` or `"x"`, is written as the raw string.
       const nodePath = args[0];
       const sectionId = args[1];
-      const content = flags["content"];
-      if (nodePath === undefined || sectionId === undefined || content === undefined) {
+      if (nodePath === undefined || sectionId === undefined) {
         throw new Error("Missing required arguments: path, section-id, --content");
       }
-      const result = await store.writeSection(nodePath, sectionId, content);
+      const content = parseContentFlag(requireContentFlag(flags));
+      const result = await store.writeSection(nodePath, sectionId, content, tokenOptions(flags));
       return result;
     }
 
@@ -242,11 +246,11 @@ async function routeCommand(
       // sidechain append-section <path> <id> --content <text>
       const nodePath = args[0];
       const sectionId = args[1];
-      const content = flags["content"];
-      if (nodePath === undefined || sectionId === undefined || content === undefined) {
+      if (nodePath === undefined || sectionId === undefined) {
         throw new Error("Missing required arguments: path, section-id, --content");
       }
-      const result = await store.appendSection(nodePath, sectionId, content as string);
+      const content = requireContentFlag(flags);
+      const result = await store.appendSection(nodePath, sectionId, content, tokenOptions(flags));
       return result;
     }
 

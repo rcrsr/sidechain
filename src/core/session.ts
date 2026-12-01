@@ -113,9 +113,23 @@ export class Session implements Store {
         return result;
       },
 
-      remove: async (path: string, sectionId: string, itemId: string) => {
+      remove: async (path: string, sectionId: string, itemId: string, opts?: TokenOpts) => {
         this.ensureOpen();
-        return this.store.item.remove(path, sectionId, itemId);
+
+        const sectionKey = `${path}::${sectionId}`;
+        let effectiveOpts: TokenOpts | undefined;
+        if (opts?.token !== undefined) {
+          effectiveOpts = opts;
+        } else {
+          const cachedToken = this.cache.get(sectionKey);
+          effectiveOpts = cachedToken !== undefined ? { token: cachedToken } : undefined;
+        }
+
+        const result = await this.store.item.remove(path, sectionId, itemId, effectiveOpts);
+
+        this.cache.set(sectionKey, result.token);
+        this.cache.set(path, result.nodeToken);
+        return result;
       },
     };
   }

@@ -5,6 +5,7 @@
  */
 
 import type { ContentType, TaskItem } from "../types/content-type.js";
+import { hasSectionHeadingLine, isCleanSingleLine } from "./safe-text.js";
 
 /**
  * Task-list content structure
@@ -36,7 +37,7 @@ export const taskListContentType: ContentType = {
     const obj = content as Record<string, unknown>;
 
     // Check title field
-    if (typeof obj["title"] !== "string") {
+    if (typeof obj["title"] !== "string" || /[\r\n]/.test(obj["title"])) {
       return false;
     }
 
@@ -139,6 +140,14 @@ function isValidTaskItem(value: unknown): boolean {
     return false;
   }
 
+  // id, title, tags and refs share the item's first line; notes share one line too
+  if (!isCleanSingleLine(item["id"]) || item["id"].includes("*")) {
+    return false;
+  }
+  if (!isCleanSingleLine(item["title"])) {
+    return false;
+  }
+
   // Optional fields type checks
   if (item["tags"] !== undefined && !Array.isArray(item["tags"])) {
     return false;
@@ -146,7 +155,7 @@ function isValidTaskItem(value: unknown): boolean {
 
   if (item["tags"] !== undefined) {
     for (const tag of item["tags"]) {
-      if (typeof tag !== "string") {
+      if (typeof tag !== "string" || !isCleanSingleLine(tag) || /[\][`]/.test(tag)) {
         return false;
       }
     }
@@ -158,7 +167,7 @@ function isValidTaskItem(value: unknown): boolean {
 
   if (item["refs"] !== undefined) {
     for (const ref of item["refs"]) {
-      if (typeof ref !== "string") {
+      if (typeof ref !== "string" || !isCleanSingleLine(ref) || /[\]]/.test(ref)) {
         return false;
       }
     }
@@ -167,8 +176,14 @@ function isValidTaskItem(value: unknown): boolean {
   if (item["body"] !== undefined && typeof item["body"] !== "string") {
     return false;
   }
+  if (typeof item["body"] === "string" && hasSectionHeadingLine(item["body"])) {
+    return false;
+  }
 
   if (item["notes"] !== undefined && typeof item["notes"] !== "string") {
+    return false;
+  }
+  if (typeof item["notes"] === "string" && /[\r\n]/.test(item["notes"])) {
     return false;
   }
 

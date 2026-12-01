@@ -44,6 +44,8 @@ export interface ItemUpdateResult {
 export interface ItemRemoveResult {
   ok: true;
   path: string;
+  token: string;
+  nodeToken: string;
 }
 
 /**
@@ -78,5 +80,10 @@ export interface ItemOps {
    * Remove an item from a structured section
    * IR-22
    */
-  remove(path: string, sectionId: string, itemId: string): Promise<ItemRemoveResult>;
+  remove(
+    path: string,
+    sectionId: string,
+    itemId: string,
+    opts?: TokenOpts,
+  ): Promise<ItemRemoveResult>;
 }

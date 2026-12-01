@@ -7,7 +7,7 @@
 
 import * as path from "node:path";
 
-import { getContentType, listContentTypes } from "../content-types/registry.js";
+import { listContentTypes } from "../content-types/registry.js";
 import { DEFAULT_NODE_EXTENSION } from "../shared/constants.js";
 import type { Backend, GroupMeta, RawNode, SlotDef } from "../types/backend.js";
 import type { SidechainConfig } from "../types/config.js";
@@ -18,7 +18,7 @@ import type {
   StoreInfo,
 } from "../types/control-plane.js";
 import type { MetaReadResult, MetaResult, TokenOpts } from "../types/metadata.js";
-import type { ContentTypeId, GroupSchema, NodeSchema } from "../types/schema.js";
+import type { GroupSchema, NodeSchema } from "../types/schema.js";
 import type { PopulateData, SectionResponse, SectionSummary } from "../types/section.js";
 import type {
   CreateGroupOptions,
@@ -39,7 +39,14 @@ import {
   StaleTokenError,
   ValidationError,
 } from "./errors.js";
-import { resolveNodePath, resolveSectionType, validateWriteToken } from "./helpers/index.js";
+import {
+  countItems,
+  deserializeSectionContent,
+  resolveNodePath,
+  resolveSectionType,
+  serializeSectionContent,
+  validateWriteToken,
+} from "./helpers/index.js";
 import { createItemOperations } from "./items.js";
 import {
   matchDynamicPattern,
@@ -53,6 +60,9 @@ import {
   generateSalt as generateTokenSalt,
   generateSectionToken,
 } from "./tokens.js";
+
+/** Upper bound on regenerating a group address after a collision. */
+const MAX_ADDRESS_ATTEMPTS = 5;
 
 /**
  * Store implementation class
@@ -264,10 +274,6 @@ class StoreImpl implements Store, ControlPlane {
       throw new InvalidSchemaError(`Schema '${schemaId}' is not a group schema`, { schemaId });
     }
 
-    // Generate cryptographic address
-    const salt = generateTokenSalt();
-    const address = generateGroupAddress(schemaId, salt);
-
     // Find mount for this schema
     const mount = this.findMountForSchema(schemaId);
     if (mount === undefined) {
@@ -276,12 +282,16 @@ class StoreImpl implements Store, ControlPlane {
       });
     }
 
-    const resolvedPath = `${mount.path}/${address}`;
-
-    // Check if group already exists (idempotent)
-    const groupExists = await this.backend.exists(resolvedPath);
-    if (groupExists) {
-      return { address, schema: schemaId };
+    // Each call creates a fresh group; regenerate the salt on the (practically
+    // impossible) chance that the address is already taken.
+    let address = generateGroupAddress(schemaId, generateTokenSalt());
+    let resolvedPath = `${mount.path}/${address}`;
+    for (let attempt = 1; await this.backend.exists(resolvedPath); attempt++) {
+      if (attempt >= MAX_ADDRESS_ATTEMPTS) {
+        throw new Error("Could not allocate a unique group address");
+      }
+      address = generateGroupAddress(schemaId, generateTokenSalt());
+      resolvedPath = `${mount.path}/${address}`;
     }
 
     // Create group with all slots
@@ -669,9 +679,11 @@ class StoreImpl implements Store, ControlPlane {
         type: sectionType,
       };
 
-      // Add item count for list types
-      if (Array.isArray(content)) {
-        summary.itemCount = content.length;
+      // Add item count for list types, derived from deserialized content
+      const deserialized = deserializeSectionContent(sectionType, content, `${path}/${sectionId}`);
+      const itemCount = countItems(deserialized);
+      if (itemCount !== undefined) {
+        summary.itemCount = itemCount;
       }
 
       summaries.push(summary);
@@ -708,22 +720,10 @@ class StoreImpl implements Store, ControlPlane {
     // Determine section type
     const sectionType = resolveSectionType(nodeSchema, sectionId);
 
-    // Look up content type and deserialize raw string (IR-24)
-    // EC-26: getContentType throws ValidationError for unknown types — let it propagate
-    const contentType = getContentType(sectionType as ContentTypeId);
+    // Deserialize raw string via content type; TypeError becomes ValidationError
+    const deserialized = deserializeSectionContent(sectionType, content, path);
 
-    // EC-25: wrap TypeError from deserialize as ValidationError
-    let deserialized: unknown;
-    try {
-      deserialized = contentType.deserialize(content);
-    } catch (err) {
-      if (err instanceof TypeError) {
-        throw new ValidationError(path, `Content type '${sectionType}': ${err.message}`);
-      }
-      throw err;
-    }
-
-    // Token must use raw string, not deserialized content (IR-24)
+    // Token must use raw string, not deserialized content
     const sectionToken = generateSectionToken(content, this.tokenSalt);
 
     return {
@@ -773,26 +773,17 @@ class StoreImpl implements Store, ControlPlane {
     }
     const nodeSchema = this.registry.getSchema(nodeSchemaId) as NodeSchema;
     const sectionType = resolveSectionType(nodeSchema, sectionId);
-    // EC-26: getContentType throws ValidationError for unknown types — let it propagate
-    const contentType = getContentType(sectionType as ContentTypeId);
+    // Validate then serialize via content type; unknown types and TypeErrors become ValidationError
+    const serializedContent = serializeSectionContent(sectionType, content, `${path}/${sectionId}`);
 
-    // Serialize content via content type (IR-23)
-    // EC-24: wrap TypeError from serialize as ValidationError
-    let serializedContent: string;
-    try {
-      serializedContent = contentType.serialize(content);
-    } catch (err) {
-      if (err instanceof TypeError) {
-        throw new ValidationError(path, `Content type '${sectionType}': ${err.message}`);
-      }
-      throw err;
-    }
-
+    // The backend trims section text on write; store the trimmed form so the
+    // returned tokens match what later reads produce.
+    const trimmedContent = serializedContent.trim();
     const updatedNode: RawNode = {
       metadata: rawNode.metadata,
       sections: {
         ...rawNode.sections,
-        [sectionId]: serializedContent,
+        [sectionId]: trimmedContent,
       },
     };
 
@@ -800,7 +791,7 @@ class StoreImpl implements Store, ControlPlane {
     await this.backend.writeNode(resolvedPath, slot, updatedNode);
 
     // Generate new tokens
-    const newSectionToken = generateSectionToken(serializedContent, this.tokenSalt);
+    const newSectionToken = generateSectionToken(trimmedContent, this.tokenSalt);
     const newNodeToken = generateNodeToken(updatedNode, this.tokenSalt);
 
     return {
@@ -836,21 +827,31 @@ class StoreImpl implements Store, ControlPlane {
       );
     }
 
-    const currentContent = rawNode.sections[sectionId];
+    const currentContent = rawNode.sections[sectionId] ?? "";
 
-    // Validate that current content is text
-    if (typeof currentContent !== "string") {
+    // Validate that the section is declared as text in the schema
+    const nodeSchemaId = rawNode.metadata["schema-id"];
+    if (typeof nodeSchemaId !== "string") {
+      throw new ValidationError(path, `Missing schema-id in node metadata`);
+    }
+    const nodeSchema = this.registry.getSchema(nodeSchemaId) as NodeSchema;
+    const sectionType = resolveSectionType(nodeSchema, sectionId);
+    if (sectionType !== "text") {
       throw new ValidationError(
         `${path}/${sectionId}`,
-        `appendSection only valid for text content, got ${typeof currentContent}`,
+        `appendSection only valid for text content, got ${sectionType}`,
       );
     }
 
     // Token validation
     validateWriteToken(rawNode, opts, path, this.tokenSalt, sectionId);
 
-    // Append to content
-    const newContent = currentContent + content;
+    // Append to content; trimmed to match what the backend stores
+    const newContent = serializeSectionContent(
+      "text",
+      (currentContent + content).trim(),
+      `${path}/${sectionId}`,
+    );
 
     // Update section content
     const updatedNode: RawNode = {
@@ -1049,16 +1050,11 @@ class StoreImpl implements Store, ControlPlane {
     const serializedSections: Record<string, string> = {};
     for (const [sectionId, sectionContent] of Object.entries(data.sections)) {
       const sectionType = resolveSectionType(nodeSchema, sectionId);
-      const contentType = getContentType(sectionType as ContentTypeId);
-      let serialized: string;
-      try {
-        serialized = contentType.serialize(sectionContent);
-      } catch (err) {
-        if (err instanceof TypeError) {
-          throw new ValidationError(path, `Content type '${sectionType}': ${err.message}`);
-        }
-        throw err;
-      }
+      const serialized = serializeSectionContent(
+        sectionType,
+        sectionContent,
+        `${path}/${sectionId}`,
+      );
       serializedSections[sectionId] = serialized;
     }
 

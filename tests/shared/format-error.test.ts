@@ -227,6 +227,46 @@ describe("formatError", () => {
       });
     });
 
+    it("maps fs ENOENT to NOT_FOUND without leaking the path", () => {
+      const error = Object.assign(new Error("ENOENT: no such file, open '/home/u/secret.md'"), {
+        code: "ENOENT",
+      });
+
+      const result = formatError(error);
+
+      expect(result).toEqual({ ok: false, error: "NOT_FOUND", message: "Resource not found" });
+    });
+
+    it("maps other fs errors to INTERNAL_ERROR without leaking the path", () => {
+      const error = Object.assign(new Error("EACCES: permission denied, open '/etc/x'"), {
+        code: "EACCES",
+      });
+
+      const result = formatError(error);
+
+      expect(result).toEqual({ ok: false, error: "INTERNAL_ERROR", message: "Internal error" });
+    });
+
+    it("passes plain Error usage messages through unchanged", () => {
+      const result = formatError(new Error("Missing required argument: path"));
+
+      expect(result).toEqual({
+        ok: false,
+        error: "INTERNAL_ERROR",
+        message: "Missing required argument: path",
+      });
+    });
+
+    it("sanitizes SyntaxError so parsed content is not echoed", () => {
+      const result = formatError(new SyntaxError("Unexpected token 's' in secret-content"));
+
+      expect(result).toEqual({
+        ok: false,
+        error: "INTERNAL_ERROR",
+        message: "Malformed stored data",
+      });
+    });
+
     it("formats TypeError as INTERNAL_ERROR", () => {
       const error = new TypeError("Type mismatch");
 
