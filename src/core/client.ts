@@ -4,11 +4,11 @@
  * EC-3, EC-4, EC-5
  */
 
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-import type { NodeResponse, Store } from '../types/store.js';
-import { MappingError, NameNotFoundError } from './errors.js';
+import type { NodeResponse, Store } from "../types/store.js";
+import { MappingError, NameNotFoundError } from "./errors.js";
 
 /**
  * Mapping entry structure with metadata
@@ -74,13 +74,8 @@ export class Client {
       mappings = this.loadMappings();
     } catch (error) {
       // If file doesn't exist, treat as empty mappings (name not found)
-      if (
-        error instanceof MappingError &&
-        error.message.includes('not found')
-      ) {
-        throw new NameNotFoundError(
-          `Name ${friendlyName} not found in mappings`
-        );
+      if (error instanceof MappingError && error.message.includes("not found")) {
+        throw new NameNotFoundError(`Name ${friendlyName} not found in mappings`);
       }
       throw error;
     }
@@ -107,10 +102,7 @@ export class Client {
         mappings = this.loadMappings();
       } catch (error) {
         // If file doesn't exist yet, start with empty mappings
-        if (
-          error instanceof MappingError &&
-          error.message.includes('not found')
-        ) {
+        if (error instanceof MappingError && error.message.includes("not found")) {
           mappings = {};
         } else {
           throw error;
@@ -120,9 +112,7 @@ export class Client {
       // Check for name conflict (same name, different address)
       const existing = mappings[name];
       if (existing && existing.address !== address) {
-        throw new MappingError(
-          `Name ${name} already mapped to different address`
-        );
+        throw new MappingError(`Name ${name} already mapped to different address`);
       }
 
       // Skip if already mapped to same address (idempotent)
@@ -142,7 +132,7 @@ export class Client {
 
       // Write atomically via temp file + rename
       const tempPath = `${this.mappingPath}.tmp`;
-      fs.writeFileSync(tempPath, JSON.stringify(mappings, null, 2), 'utf-8');
+      fs.writeFileSync(tempPath, JSON.stringify(mappings, null, 2), "utf-8");
       fs.renameSync(tempPath, this.mappingPath);
     } catch (error) {
       if (error instanceof NameNotFoundError || error instanceof MappingError) {
@@ -152,11 +142,11 @@ export class Client {
       // Handle filesystem errors
       if (
         error &&
-        typeof error === 'object' &&
-        'code' in error &&
-        (error.code === 'EACCES' || error.code === 'EROFS')
+        typeof error === "object" &&
+        "code" in error &&
+        (error.code === "EACCES" || error.code === "EROFS")
       ) {
-        throw new MappingError('Cannot write mapping file');
+        throw new MappingError("Cannot write mapping file");
       }
 
       // Re-throw unexpected errors
@@ -171,13 +161,13 @@ export class Client {
    */
   loadMappings(): MappingFile {
     try {
-      const content = fs.readFileSync(this.mappingPath, 'utf-8');
+      const content = fs.readFileSync(this.mappingPath, "utf-8");
 
       try {
         const parsed = JSON.parse(content) as MappingFile;
         return parsed;
       } catch {
-        throw new MappingError('Invalid JSON in mapping file');
+        throw new MappingError("Invalid JSON in mapping file");
       }
     } catch (error) {
       if (error instanceof MappingError) {
@@ -185,12 +175,12 @@ export class Client {
       }
 
       // Handle filesystem errors
-      if (error && typeof error === 'object' && 'code' in error) {
-        if (error.code === 'ENOENT') {
-          throw new MappingError('Mapping file not found');
+      if (error && typeof error === "object" && "code" in error) {
+        if (error.code === "ENOENT") {
+          throw new MappingError("Mapping file not found");
         }
-        if (error.code === 'EACCES') {
-          throw new MappingError('Cannot read mapping file');
+        if (error.code === "EACCES") {
+          throw new MappingError("Cannot read mapping file");
         }
       }
 
@@ -209,7 +199,7 @@ export class Client {
    */
   async createGroup(
     schemaId: string,
-    opts?: { name?: string }
+    opts?: { name?: string },
   ): Promise<{ address: string; schema: string; name?: string }> {
     // Call store to create group with client ID
     // Conditionally add name to avoid passing undefined explicitly
@@ -246,18 +236,18 @@ export class Client {
    */
   async get(path: string): Promise<NodeResponse> {
     // Split path on first '/' to get group part and remainder
-    const firstSlashIndex = path.indexOf('/');
+    const firstSlashIndex = path.indexOf("/");
 
     if (firstSlashIndex === -1) {
       // No slash - entire path is the group
-      throw new Error('Path must include slot: group/slot');
+      throw new Error("Path must include slot: group/slot");
     }
 
     const groupPart = path.substring(0, firstSlashIndex);
     const remainder = path.substring(firstSlashIndex + 1);
 
     // Check if group part is an address (starts with sc_g_)
-    if (groupPart.startsWith('sc_g_')) {
+    if (groupPart.startsWith("sc_g_")) {
       // Address passthrough - use path directly
       return await this.store.get(path);
     }
@@ -280,19 +270,14 @@ export class Client {
    * AC-19: List includes client field
    * AC-22: List empty when no groups exist
    */
-  async list(): Promise<
-    { name: string; address: string; schema: string; client: string }[]
-  > {
+  async list(): Promise<{ name: string; address: string; schema: string; client: string }[]> {
     // Load mappings file (handle missing file as empty)
     let mappings: MappingFile;
     try {
       mappings = this.loadMappings();
     } catch (error) {
       // If file doesn't exist, return empty array
-      if (
-        error instanceof MappingError &&
-        error.message.includes('not found')
-      ) {
+      if (error instanceof MappingError && error.message.includes("not found")) {
         return [];
       }
       throw error;
@@ -338,7 +323,7 @@ export class Client {
     let nameToRemove: string | undefined;
 
     // Check if input is an address (starts with sc_g_)
-    if (nameOrAddress.startsWith('sc_g_')) {
+    if (nameOrAddress.startsWith("sc_g_")) {
       // Delete by address
       address = nameOrAddress;
 
@@ -353,11 +338,7 @@ export class Client {
         }
       } catch (error) {
         // If mappings file doesn't exist, no mapping to remove
-        if (
-          !(
-            error instanceof MappingError && error.message.includes('not found')
-          )
-        ) {
+        if (!(error instanceof MappingError && error.message.includes("not found"))) {
           throw error;
         }
       }
@@ -384,15 +365,11 @@ export class Client {
         fs.mkdirSync(dir, { recursive: true });
 
         const tempPath = `${this.mappingPath}.tmp`;
-        fs.writeFileSync(tempPath, JSON.stringify(remaining, null, 2), 'utf-8');
+        fs.writeFileSync(tempPath, JSON.stringify(remaining, null, 2), "utf-8");
         fs.renameSync(tempPath, this.mappingPath);
       } catch (error) {
         // If mapping file doesn't exist, nothing to remove
-        if (
-          !(
-            error instanceof MappingError && error.message.includes('not found')
-          )
-        ) {
+        if (!(error instanceof MappingError && error.message.includes("not found"))) {
           throw error;
         }
       }

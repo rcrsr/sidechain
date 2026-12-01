@@ -3,18 +3,10 @@
  * Covers: IR-1, IR-14, IC-2, AC-1, AC-6, AC-19, AC-20, EC-3
  */
 
-import type { ItemAddResult, ItemOps, ItemResponse } from '../types/item.js';
-import type {
-  MetaReadResult,
-  MetaResult,
-  TokenOpts,
-} from '../types/metadata.js';
-import type { SchemaDescription, ValidationResult } from '../types/schema.js';
-import type {
-  PopulateData,
-  SectionResponse,
-  SectionSummary,
-} from '../types/section.js';
+import type { ItemAddResult, ItemOps, ItemResponse } from "../types/item.js";
+import type { MetaReadResult, MetaResult, TokenOpts } from "../types/metadata.js";
+import type { SchemaDescription, ValidationResult } from "../types/schema.js";
+import type { PopulateData, SectionResponse, SectionSummary } from "../types/section.js";
 import type {
   CreateGroupOptions,
   GroupDescription,
@@ -25,8 +17,8 @@ import type {
   Result,
   SlotEntry,
   Store,
-} from '../types/store.js';
-import { SidechainError } from './errors.js';
+} from "../types/store.js";
+import { SidechainError } from "./errors.js";
 
 /**
  * Session class - wraps Store with token caching and lifecycle management
@@ -65,11 +57,7 @@ export class Session implements Store {
     // IR-12: update injects cached section token
     // IR-13: add caches both section and node tokens
     this.item = {
-      get: async (
-        path: string,
-        sectionId: string,
-        itemId: string
-      ): Promise<ItemResponse> => {
+      get: async (path: string, sectionId: string, itemId: string): Promise<ItemResponse> => {
         this.ensureOpen();
         const response = await this.store.item.get(path, sectionId, itemId);
         // Cache section token: (path, sectionId) -> response.token
@@ -81,7 +69,7 @@ export class Session implements Store {
       add: async (
         path: string,
         sectionId: string,
-        data: Record<string, unknown>
+        data: Record<string, unknown>,
       ): Promise<ItemAddResult> => {
         this.ensureOpen();
         const result = await this.store.item.add(path, sectionId, data);
@@ -101,7 +89,7 @@ export class Session implements Store {
         sectionId: string,
         itemId: string,
         fields: Record<string, unknown>,
-        opts?: TokenOpts
+        opts?: TokenOpts,
       ) => {
         this.ensureOpen();
 
@@ -113,17 +101,10 @@ export class Session implements Store {
           effectiveOpts = opts; // Explicit token provided, use as-is
         } else {
           const cachedToken = this.cache.get(sectionKey);
-          effectiveOpts =
-            cachedToken !== undefined ? { token: cachedToken } : undefined;
+          effectiveOpts = cachedToken !== undefined ? { token: cachedToken } : undefined;
         }
 
-        const result = await this.store.item.update(
-          path,
-          sectionId,
-          itemId,
-          fields,
-          effectiveOpts
-        );
+        const result = await this.store.item.update(path, sectionId, itemId, fields, effectiveOpts);
 
         // AC-5: Update both section token and node token in cache
         // AC-13: Failed writes do not update cache (exception propagates before this line)
@@ -132,9 +113,23 @@ export class Session implements Store {
         return result;
       },
 
-      remove: async (path: string, sectionId: string, itemId: string) => {
+      remove: async (path: string, sectionId: string, itemId: string, opts?: TokenOpts) => {
         this.ensureOpen();
-        return this.store.item.remove(path, sectionId, itemId);
+
+        const sectionKey = `${path}::${sectionId}`;
+        let effectiveOpts: TokenOpts | undefined;
+        if (opts?.token !== undefined) {
+          effectiveOpts = opts;
+        } else {
+          const cachedToken = this.cache.get(sectionKey);
+          effectiveOpts = cachedToken !== undefined ? { token: cachedToken } : undefined;
+        }
+
+        const result = await this.store.item.remove(path, sectionId, itemId, effectiveOpts);
+
+        this.cache.set(sectionKey, result.token);
+        this.cache.set(path, result.nodeToken);
+        return result;
       },
     };
   }
@@ -162,7 +157,7 @@ export class Session implements Store {
    */
   private ensureOpen(): void {
     if (this.closed) {
-      throw new SidechainError('SESSION_CLOSED', 'Session is closed');
+      throw new SidechainError("SESSION_CLOSED", "Session is closed");
     }
   }
 
@@ -216,7 +211,7 @@ export class Session implements Store {
    */
   async createGroup(
     schemaId: string,
-    opts?: Omit<CreateGroupOptions, 'client'>
+    opts?: Omit<CreateGroupOptions, "client">,
   ): Promise<GroupResult> {
     this.ensureOpen();
     // Inject clientId as client field, conditionally add name if provided
@@ -259,16 +254,12 @@ export class Session implements Store {
    * IR-4: meta(path, field) with token caching
    * Both cache (path, null) -> response.token
    */
-  async meta(
-    path: string
-  ): Promise<{ metadata: Record<string, unknown>; token: string }>;
+  async meta(path: string): Promise<{ metadata: Record<string, unknown>; token: string }>;
   async meta(path: string, field: string): Promise<MetaReadResult>;
   async meta(
     path: string,
-    field?: string
-  ): Promise<
-    { metadata: Record<string, unknown>; token: string } | MetaReadResult
-  > {
+    field?: string,
+  ): Promise<{ metadata: Record<string, unknown>; token: string } | MetaReadResult> {
     this.ensureOpen();
     if (field === undefined) {
       const response = await this.store.meta(path);
@@ -293,30 +284,23 @@ export class Session implements Store {
    * EC-1: StaleTokenError from cached token propagates unchanged
    * EC-2: StaleTokenError from explicit token propagates unchanged
    */
-  async setMeta(
-    path: string,
-    field: string,
-    value: unknown,
-    opts?: TokenOpts
-  ): Promise<MetaResult>;
+  async setMeta(path: string, field: string, value: unknown, opts?: TokenOpts): Promise<MetaResult>;
   async setMeta(
     path: string,
     fields: Record<string, unknown>,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<MetaResult>;
   async setMeta(
     path: string,
     fieldOrFields: string | Record<string, unknown>,
     valueOrOpts?: unknown,
-    optsOrUndefined?: TokenOpts
+    optsOrUndefined?: TokenOpts,
   ): Promise<MetaResult> {
     this.ensureOpen();
 
     // Determine actual opts parameter based on overload
     const opts =
-      typeof fieldOrFields === 'string'
-        ? optsOrUndefined
-        : (valueOrOpts as TokenOpts | undefined);
+      typeof fieldOrFields === "string" ? optsOrUndefined : (valueOrOpts as TokenOpts | undefined);
 
     // Token injection logic:
     // 1. If caller provides explicit opts.token: use it, do not inject cached token
@@ -327,18 +311,12 @@ export class Session implements Store {
       effectiveOpts = opts; // Explicit token provided, use as-is
     } else {
       const cachedToken = this.cache.get(path);
-      effectiveOpts =
-        cachedToken !== undefined ? { token: cachedToken } : undefined;
+      effectiveOpts = cachedToken !== undefined ? { token: cachedToken } : undefined;
     }
 
     let result: MetaResult;
-    if (typeof fieldOrFields === 'string') {
-      result = await this.store.setMeta(
-        path,
-        fieldOrFields,
-        valueOrOpts,
-        effectiveOpts
-      );
+    if (typeof fieldOrFields === "string") {
+      result = await this.store.setMeta(path, fieldOrFields, valueOrOpts, effectiveOpts);
     } else {
       result = await this.store.setMeta(path, fieldOrFields, effectiveOpts);
     }
@@ -382,7 +360,7 @@ export class Session implements Store {
     path: string,
     sectionId: string,
     content: unknown,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{ ok: true; path: string; token: string; nodeToken: string }> {
     this.ensureOpen();
 
@@ -394,16 +372,10 @@ export class Session implements Store {
       effectiveOpts = opts; // Explicit token provided, use as-is
     } else {
       const cachedToken = this.cache.get(sectionKey);
-      effectiveOpts =
-        cachedToken !== undefined ? { token: cachedToken } : undefined;
+      effectiveOpts = cachedToken !== undefined ? { token: cachedToken } : undefined;
     }
 
-    const result = await this.store.writeSection(
-      path,
-      sectionId,
-      content,
-      effectiveOpts
-    );
+    const result = await this.store.writeSection(path, sectionId, content, effectiveOpts);
 
     // AC-5: Update both section token and node token in cache
     // AC-13: Failed writes do not update cache (exception propagates before this line)
@@ -420,7 +392,7 @@ export class Session implements Store {
     path: string,
     sectionId: string,
     content: string,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{ ok: true; path: string; token: string; nodeToken: string }> {
     this.ensureOpen();
 
@@ -431,16 +403,10 @@ export class Session implements Store {
       effectiveOpts = opts; // Explicit token provided, use as-is
     } else {
       const cachedToken = this.cache.get(sectionKey);
-      effectiveOpts =
-        cachedToken !== undefined ? { token: cachedToken } : undefined;
+      effectiveOpts = cachedToken !== undefined ? { token: cachedToken } : undefined;
     }
 
-    const result = await this.store.appendSection(
-      path,
-      sectionId,
-      content,
-      effectiveOpts
-    );
+    const result = await this.store.appendSection(path, sectionId, content, effectiveOpts);
 
     // AC-5: Update both section token and node token in cache
     this.cache.set(sectionKey, result.token);
@@ -450,16 +416,13 @@ export class Session implements Store {
 
   async addSection(
     path: string,
-    def: { id: string; type: string; after?: string }
+    def: { id: string; type: string; after?: string },
   ): Promise<{ ok: true; path: string }> {
     this.ensureOpen();
     return this.store.addSection(path, def);
   }
 
-  async removeSection(
-    path: string,
-    sectionId: string
-  ): Promise<{ ok: true; path: string }> {
+  async removeSection(path: string, sectionId: string): Promise<{ ok: true; path: string }> {
     this.ensureOpen();
     return this.store.removeSection(path, sectionId);
   }
@@ -476,7 +439,7 @@ export class Session implements Store {
   async populate(
     path: string,
     data: PopulateData,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<{
     ok: true;
     path: string;
@@ -493,8 +456,7 @@ export class Session implements Store {
       effectiveOpts = opts; // Explicit token provided, use as-is
     } else {
       const cachedToken = this.cache.get(path);
-      effectiveOpts =
-        cachedToken !== undefined ? { token: cachedToken } : undefined;
+      effectiveOpts = cachedToken !== undefined ? { token: cachedToken } : undefined;
     }
 
     const result = await this.store.populate(path, data, effectiveOpts);

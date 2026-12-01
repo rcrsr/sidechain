@@ -2,10 +2,22 @@
   "name": "@rcrsr/sidechain",
   "version": "0.1.0",
   "description": "Structured persistent content layer for LLM applications",
-  "type": "module",
-  "main": "dist/core/index.js",
-  "exports": {
-    ".": "./dist/core/index.js"
+  "keywords": [
+    "content",
+    "llm",
+    "mcp",
+    "schema",
+    "sidechain"
+  ],
+  "homepage": "https://github.com/rcrsr/sidechain#readme",
+  "bugs": {
+    "url": "https://github.com/rcrsr/sidechain/issues"
+  },
+  "license": "MIT",
+  "author": "Andre Bremer",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rcrsr/sidechain.git"
   },
   "bin": {
     "sidechain": "./dist/cli/index.js",
@@ -14,55 +26,47 @@
   "files": [
     "dist"
   ],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/rcrsr/sidechain.git"
+  "type": "module",
+  "main": "dist/core/index.js",
+  "exports": {
+    ".": "./dist/core/index.js"
   },
-  "bugs": {
-    "url": "https://github.com/rcrsr/sidechain/issues"
-  },
-  "homepage": "https://github.com/rcrsr/sidechain#readme",
   "publishConfig": {
     "access": "public"
   },
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
-    "typecheck": "tsc --noEmit",
-    "lint": "eslint src/",
-    "lint:fix": "eslint src/ --fix",
-    "format": "prettier --write src/ tests/",
-    "format:check": "prettier --check src/ tests/",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
+    "check": "npm run check:types && npm run check:lint && npm run check:format && npm run test",
     "clean": "rm -rf dist coverage",
-    "prepublishOnly": "npm run check && npm run build"
+    "prepublishOnly": "npm run check && npm run build",
+    "check:types": "tsc --noEmit",
+    "check:lint": "oxlint",
+    "check:format": "oxfmt --check",
+    "fix:lint": "oxlint --fix",
+    "fix:format": "oxfmt"
   },
-  "keywords": [
-    "sidechain",
-    "llm",
-    "content",
-    "schema",
-    "mcp"
-  ],
-  "author": "Andre Bremer",
-  "license": "MIT",
   "dependencies": {
-    "yaml": "^2.8.2"
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.2",
-    "@types/node": "^25.2.0",
-    "@vitest/coverage-v8": "^4.0.18",
-    "eslint": "^9.39.2",
-    "eslint-plugin-simple-import-sort": "^12.1.1",
-    "prettier": "^3.8.1",
-    "tsc-files": "^1.1.4",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.54.0",
-    "vitest": "^4.0.18"
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": ">=22.12.0",
+      "onFail": "warn"
+    }
   },
   "engines": {
     "node": ">=18.0.0"

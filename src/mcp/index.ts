@@ -11,27 +11,24 @@
  * Configuration loaded from sidechain.json in cwd or MCP_CONFIG env var.
  */
 
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import * as readline from 'node:readline';
+import * as fs from "node:fs";
+import * as path from "node:path";
+import * as readline from "node:readline";
 
-import { Sidechain } from '../core/store.js';
-import {
-  DEFAULT_CONFIG_FILE,
-  MCP_PROTOCOL_VERSION,
-} from '../shared/constants.js';
-import { formatError } from '../shared/format-error.js';
-import type { SidechainConfig } from '../types/config.js';
-import type { ControlPlane } from '../types/control-plane.js';
-import type { Store } from '../types/store.js';
-import { routeToolCall } from './router.js';
-import { TOOL_DEFINITIONS } from './tools.js';
+import { Sidechain } from "../core/store.js";
+import { DEFAULT_CONFIG_FILE, MCP_PROTOCOL_VERSION } from "../shared/constants.js";
+import { formatError } from "../shared/format-error.js";
+import type { SidechainConfig } from "../types/config.js";
+import type { ControlPlane } from "../types/control-plane.js";
+import type { Store } from "../types/store.js";
+import { routeToolCall } from "./router.js";
+import { TOOL_DEFINITIONS } from "./tools.js";
 
 /**
  * JSON-RPC 2.0 request structure
  */
 interface JsonRpcRequest {
-  jsonrpc: '2.0';
+  jsonrpc: "2.0";
   id: string | number | null;
   method: string;
   params?: unknown;
@@ -41,7 +38,7 @@ interface JsonRpcRequest {
  * JSON-RPC 2.0 response structure
  */
 interface JsonRpcResponse {
-  jsonrpc: '2.0';
+  jsonrpc: "2.0";
   id: string | number | null;
   result?: unknown;
   error?: {
@@ -69,7 +66,7 @@ function loadConfig(configPath: string): SidechainConfig {
     throw new Error(`Configuration file not found: ${resolvedPath}`);
   }
 
-  const configContent = fs.readFileSync(resolvedPath, 'utf-8');
+  const configContent = fs.readFileSync(resolvedPath, "utf-8");
   const config = JSON.parse(configContent) as SidechainConfig;
 
   return config;
@@ -78,14 +75,11 @@ function loadConfig(configPath: string): SidechainConfig {
 /**
  * Handle MCP initialize request
  */
-function handleInitialize(
-  request: JsonRpcRequest,
-  state: ServerState
-): JsonRpcResponse {
+function handleInitialize(request: JsonRpcRequest, state: ServerState): JsonRpcResponse {
   state.initialized = true;
 
   return {
-    jsonrpc: '2.0',
+    jsonrpc: "2.0",
     id: request.id,
     result: {
       protocolVersion: MCP_PROTOCOL_VERSION,
@@ -93,8 +87,8 @@ function handleInitialize(
         tools: {},
       },
       serverInfo: {
-        name: 'sidechain-mcp',
-        version: '0.1.0',
+        name: "sidechain-mcp",
+        version: "0.1.0",
       },
     },
   };
@@ -105,7 +99,7 @@ function handleInitialize(
  */
 function handleToolsList(request: JsonRpcRequest): JsonRpcResponse {
   return {
-    jsonrpc: '2.0',
+    jsonrpc: "2.0",
     id: request.id,
     result: { tools: TOOL_DEFINITIONS },
   };
@@ -117,15 +111,15 @@ function handleToolsList(request: JsonRpcRequest): JsonRpcResponse {
  */
 async function handleToolCall(
   request: JsonRpcRequest,
-  state: ServerState
+  state: ServerState,
 ): Promise<JsonRpcResponse> {
   if (!state.initialized) {
     return {
-      jsonrpc: '2.0',
+      jsonrpc: "2.0",
       id: request.id,
       error: {
         code: -32002,
-        message: 'Server not initialized',
+        message: "Server not initialized",
       },
     };
   }
@@ -134,13 +128,13 @@ async function handleToolCall(
     | { name: string; arguments?: Record<string, unknown> }
     | undefined;
 
-  if (params === undefined || typeof params.name !== 'string') {
+  if (params === undefined || typeof params.name !== "string") {
     return {
-      jsonrpc: '2.0',
+      jsonrpc: "2.0",
       id: request.id,
       error: {
         code: -32602,
-        message: 'Invalid params: missing tool name',
+        message: "Invalid params: missing tool name",
       },
     };
   }
@@ -152,12 +146,12 @@ async function handleToolCall(
     const result = await routeToolCall(toolName, args, state.store);
 
     return {
-      jsonrpc: '2.0',
+      jsonrpc: "2.0",
       id: request.id,
       result: {
         content: [
           {
-            type: 'text',
+            type: "text",
             text: JSON.stringify(result, null, 2),
           },
         ],
@@ -169,12 +163,12 @@ async function handleToolCall(
 
     // Return error as MCP tool result (not JSON-RPC error)
     return {
-      jsonrpc: '2.0',
+      jsonrpc: "2.0",
       id: request.id,
       result: {
         content: [
           {
-            type: 'text',
+            type: "text",
             text: JSON.stringify(errorResult, null, 2),
           },
         ],
@@ -188,21 +182,21 @@ async function handleToolCall(
  */
 async function processRequest(
   request: JsonRpcRequest,
-  state: ServerState
+  state: ServerState,
 ): Promise<JsonRpcResponse> {
   switch (request.method) {
-    case 'initialize':
+    case "initialize":
       return handleInitialize(request, state);
 
-    case 'tools/list':
+    case "tools/list":
       return handleToolsList(request);
 
-    case 'tools/call':
+    case "tools/call":
       return handleToolCall(request, state);
 
     default:
       return {
-        jsonrpc: '2.0',
+        jsonrpc: "2.0",
         id: request.id,
         error: {
           code: -32601,
@@ -218,7 +212,7 @@ async function processRequest(
 async function main(): Promise<void> {
   try {
     // Get config path from MCP_CONFIG env var or default
-    const configPath = process.env['MCP_CONFIG'] ?? DEFAULT_CONFIG_FILE;
+    const configPath = process.env["MCP_CONFIG"] ?? DEFAULT_CONFIG_FILE;
 
     // Load configuration
     const config = loadConfig(configPath);
@@ -240,7 +234,7 @@ async function main(): Promise<void> {
     });
 
     // Process each line as a JSON-RPC request
-    rl.on('line', (line: string) => {
+    rl.on("line", (line: string) => {
       void (async () => {
         try {
           const request = JSON.parse(line) as JsonRpcRequest;
@@ -250,11 +244,10 @@ async function main(): Promise<void> {
           console.log(JSON.stringify(response));
         } catch (error) {
           // Invalid JSON or processing error
-          const errorMessage =
-            error instanceof Error ? error.message : 'Unknown error';
+          const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
           const errorResponse: JsonRpcResponse = {
-            jsonrpc: '2.0',
+            jsonrpc: "2.0",
             id: null,
             error: {
               code: -32700,
@@ -268,16 +261,15 @@ async function main(): Promise<void> {
     });
 
     // Handle clean shutdown
-    rl.on('close', () => {
+    rl.on("close", () => {
       process.exit(0);
     });
   } catch (error) {
     // Fatal initialization error
-    const errorMessage =
-      error instanceof Error ? error.message : 'Unknown error';
+    const errorMessage = error instanceof Error ? error.message : "Unknown error";
 
     const errorResponse: JsonRpcResponse = {
-      jsonrpc: '2.0',
+      jsonrpc: "2.0",
       id: null,
       error: {
         code: -32603,

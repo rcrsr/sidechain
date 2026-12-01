@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- 5 new content types to `src/content-types/`: `collection`, `checklist`, `table`, `reference-list`, `key-value`; each implements `ContentType` interface with `serialize`, `deserialize`, `validate`, and type-specific item operation functions (`add`, `update`, `remove`)
+- Content type registry at `src/content-types/registry.ts` with static Map providing O(1) lookup via `getContentType(id)` and `listContentTypes()` returning all 7 types sorted alphabetically; replaces hardcoded type conditionals
+- Store dispatch integration: `writeSection`, `section`, `populate`, `listContentTypes` in `src/core/store.ts` delegate serialization/deserialization to registry instead of `JSON.stringify`/`JSON.parse`
+- Items dispatch integration: `item.get`, `item.add`, `item.update` in `src/core/items.ts` deserialize/serialize via content type dispatch instead of hardcoded task-list logic
+- Error wrapping for `TypeError` from type operations as `ValidationError` with message `"Content type '{typeId}': {original}"`; adds error codes EC-24 through EC-29
+- Gap-analysis implementation covers all 100% of requirements; 1231 tests pass across 6 new test files
+
 - Named group resolution with human-readable names instead of addresses; groups store metadata in `_meta.json` manifests (schema, name, client, creation timestamp)
 - Client orchestration for name-to-address resolution, duplicate detection, and recovery via `rebuildMappings()` method
 - Backend `GroupMeta` type and `readGroupMeta()` method with fallback to schema inference from slot files for backward compatibility
@@ -22,6 +29,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **TypeScript 7 toolchain:** Replaces ESLint and Prettier with oxlint and oxfmt; check and fix npm scripts renamed. ([#1](https://github.com/rcrsr/sidechain/pull/1))
+- Make `client` field mandatory in `Store.createGroup()` via `CreateGroupOptions` interface with 3-tier runtime validation (opts presence, client field presence, non-empty string); Session layer injects `clientId` automatically, CLI adds `--client` flag with 'cli' default, MCP adds client field with 'mcp' default, breaking change for direct Store callers
 - Extract duplicated patterns from `store.ts` (2,497 to 1,498 lines, -40%) and `mcp/index.ts` (1,054 to 293 lines, -72%)
 - Create constants module with 6 shared constants and error formatter handling 11 error types
 - Extract 3 store helpers: path resolution, section type resolution, token validation
@@ -37,6 +46,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Fix 4 skipped tests via group-to-mount cache and cross-platform permission detection
 - Fix validateWriteToken to reject unrecognized token prefixes with StaleTokenError fallback
+- Fix `item.remove` to dispatch through the content type registry instead of task-list-only logic
+- Reject content that would inject structure (headings, item markers) on content type validation
+- Table headers serialize as `id:type`; tables written with the legacy header format still read correctly
+- Chain read tokens through session writes so consecutive writes no longer hit STALE_TOKEN
+- Group addresses use SHA-256 (64 hex digits) instead of a 31-bit hash; legacy addresses still resolve, and `createGroup` regenerates the address on collision instead of returning another group
+- Sanitize error messages: filesystem and parse errors no longer leak paths or stored content (ENOENT maps to NOT_FOUND, others to INTERNAL_ERROR); usage and validation errors keep their messages
+- Declare the `token` parameter in MCP tool input schemas
+- CLI accepts `--token` and JSON content flags for section writes
+- Add `devEngines` (Node >= 22.12.0) for the development toolchain; runtime `engines` stays >= 18
+- Build `dist/` in a vitest global setup so MCP integration tests never run a stale or missing build; raise test timeout to 15 s, harden the MCP test harness against non-JSON stdout
 
 ### Tests
 

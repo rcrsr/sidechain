@@ -2,7 +2,7 @@
  * Item operations interface for structured section content
  */
 
-import type { TokenOpts } from './metadata.js';
+import type { TokenOpts } from "./metadata.js";
 
 /**
  * Item response including content and token
@@ -44,6 +44,8 @@ export interface ItemUpdateResult {
 export interface ItemRemoveResult {
   ok: true;
   path: string;
+  token: string;
+  nodeToken: string;
 }
 
 /**
@@ -60,11 +62,7 @@ export interface ItemOps {
    * Add a new item to a structured section
    * IR-20
    */
-  add(
-    path: string,
-    sectionId: string,
-    data: Record<string, unknown>
-  ): Promise<ItemAddResult>;
+  add(path: string, sectionId: string, data: Record<string, unknown>): Promise<ItemAddResult>;
 
   /**
    * Update an existing item
@@ -75,7 +73,7 @@ export interface ItemOps {
     sectionId: string,
     itemId: string,
     fields: Record<string, unknown>,
-    opts?: TokenOpts
+    opts?: TokenOpts,
   ): Promise<ItemUpdateResult>;
 
   /**
@@ -85,6 +83,7 @@ export interface ItemOps {
   remove(
     path: string,
     sectionId: string,
-    itemId: string
+    itemId: string,
+    opts?: TokenOpts,
   ): Promise<ItemRemoveResult>;
 }

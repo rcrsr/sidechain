@@ -89,15 +89,15 @@ Store
 
 ### Primitives
 
-| Primitive | Role |
-|-----------|------|
-| **Store** | Root container. Holds registries and mount configuration. |
-| **Mount** | Named mapping from a logical ID to a filesystem path. Contains groups. Shardable — multiple mounts can hold groups of the same type. |
-| **Group** | A directory. The atomic unit of creation. Created explicitly via API. Has a group schema that declares its node slots. |
-| **Node** | A slot within a group. Declared by the group schema. Logically present from group creation, initially empty. Has metadata and ordered sections governed by its node schema. |
-| **Section** | Content block within a node, delimited by `## ` headings. Has an ID and typed content. |
-| **Schema** | Two levels: **group schema** declares which node slots exist; **node schema** declares metadata fields and section structure per slot. Consumer-defined, sidechain-enforced. |
-| **Content Type** | Defines the shape and operations for a section's content. Extensible registry. |
+| Primitive        | Role                                                                                                                                                                         |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Store**        | Root container. Holds registries and mount configuration.                                                                                                                    |
+| **Mount**        | Named mapping from a logical ID to a filesystem path. Contains groups. Shardable — multiple mounts can hold groups of the same type.                                         |
+| **Group**        | A directory. The atomic unit of creation. Created explicitly via API. Has a group schema that declares its node slots.                                                       |
+| **Node**         | A slot within a group. Declared by the group schema. Logically present from group creation, initially empty. Has metadata and ordered sections governed by its node schema.  |
+| **Section**      | Content block within a node, delimited by `## ` headings. Has an ID and typed content.                                                                                       |
+| **Schema**       | Two levels: **group schema** declares which node slots exist; **node schema** declares metadata fields and section structure per slot. Consumer-defined, sidechain-enforced. |
+| **Content Type** | Defines the shape and operations for a section's content. Extensible registry.                                                                                               |
 
 **Terminology convention:** "Slot" refers to the position declared by a group schema. "Node" refers to the data object returned when reading a slot. A slot exists from group creation; a node is the content that fills it. API methods that operate on stored content use "node" naming (e.g., `readNode`, `writeNode` in the backend contract). Group schema declarations use "slot" naming.
 
@@ -138,12 +138,12 @@ A store is opened with explicit configuration. No convention-over-configuration 
 }
 ```
 
-| Field | Purpose |
-|-------|---------|
-| `mounts` | Map logical IDs to filesystem paths. Each mount binds a group schema. |
-| `groupSchemas` | Define what node slots exist within a group type. |
-| `nodeSchemas` | Define metadata fields and section structure per node type. |
-| `nodeExtension` | File extension for node files (default: `".md"`) |
+| Field           | Purpose                                                               |
+| --------------- | --------------------------------------------------------------------- |
+| `mounts`        | Map logical IDs to filesystem paths. Each mount binds a group schema. |
+| `groupSchemas`  | Define what node slots exist within a group type.                     |
+| `nodeSchemas`   | Define metadata fields and section structure per node type.           |
+| `nodeExtension` | File extension for node files (default: `".md"`)                      |
 
 ### Group Schema
 
@@ -154,10 +154,26 @@ A group schema declares the node slots that exist within a group.
   "schema-id": "initiative",
   "description": "A conduct initiative. Contains requirements, specification, plan, and feedback.",
   "slots": [
-    { "id": "requirements",   "schema": "requirements",        "description": "User needs and acceptance criteria for the change." },
-    { "id": "specification",  "schema": "specification",       "description": "Technical design: architecture, data model, interfaces." },
-    { "id": "plan",           "schema": "implementation-plan", "description": "Phased task list with coverage tracking." },
-    { "id": "feedback",       "schema": "feedback",            "description": "Post-implementation retrospective and backlog." }
+    {
+      "id": "requirements",
+      "schema": "requirements",
+      "description": "User needs and acceptance criteria for the change."
+    },
+    {
+      "id": "specification",
+      "schema": "specification",
+      "description": "Technical design: architecture, data model, interfaces."
+    },
+    {
+      "id": "plan",
+      "schema": "implementation-plan",
+      "description": "Phased task list with coverage tracking."
+    },
+    {
+      "id": "feedback",
+      "schema": "feedback",
+      "description": "Post-implementation retrospective and backlog."
+    }
   ]
 }
 ```
@@ -223,9 +239,7 @@ The core data unit. Grounded in real conduct files.
     "type": "requirements",
     "last-modified": "2026-02-05",
     "status": "locked",
-    "blocks": [
-      "capture-arrow-syntax/specification"
-    ]
+    "blocks": ["capture-arrow-syntax/specification"]
   },
   "sections": [
     {
@@ -370,7 +384,12 @@ Phases are dynamic sections — the schema declares a pattern, not fixed IDs. Ea
         ],
         "rows": [
           { "id": "r-1", "requirement": "IR-1", "tasks": "2.3", "status": "Covered" },
-          { "id": "r-2", "requirement": "EC-1", "tasks": "2.1, 2.6", "status": "Covered (impl + test)" }
+          {
+            "id": "r-2",
+            "requirement": "EC-1",
+            "tasks": "2.1, 2.6",
+            "status": "Covered (impl + test)"
+          }
         ]
       }
     },
@@ -494,7 +513,12 @@ Phases are dynamic sections — the schema declares a pattern, not fixed IDs. Ea
   "type": "reference-list",
   "content": {
     "refs": [
-      { "id": "ref-1", "target": "feature-x/requirements", "label": "Source requirement", "relation": "implements" }
+      {
+        "id": "ref-1",
+        "target": "feature-x/requirements",
+        "label": "Source requirement",
+        "relation": "implements"
+      }
     ]
   }
 }
@@ -556,58 +580,58 @@ LLMs and consumers call these to read, write, and navigate content. Overloaded s
 
 **Navigation** (4)
 
-| Operation | Purpose |
-|-----------|---------|
-| `list()` | List all groups the client has addresses for. Returns group IDs with schema type. |
-| `list(group)` | List node slots in a group. Returns slot IDs with metadata summaries. |
-| `exists(path)` | Check if a group, node slot, or section exists. |
-| `get(path)` | Read full node: metadata + all sections. |
+| Operation      | Purpose                                                                           |
+| -------------- | --------------------------------------------------------------------------------- |
+| `list()`       | List all groups the client has addresses for. Returns group IDs with schema type. |
+| `list(group)`  | List node slots in a group. Returns slot IDs with metadata summaries.             |
+| `exists(path)` | Check if a group, node slot, or section exists.                                   |
+| `get(path)`    | Read full node: metadata + all sections.                                          |
 
 **Group Lifecycle** (4)
 
-| Operation | Purpose |
-|-----------|---------|
-| `createGroup(id)` | Create a group. Materializes all node slots from the group schema with defaults. |
-| `deleteGroup(id)` | Delete a group and all its node slots. |
+| Operation                      | Purpose                                                                                                                    |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- |
+| `createGroup(id)`              | Create a group. Materializes all node slots from the group schema with defaults.                                           |
+| `deleteGroup(id)`              | Delete a group and all its node slots.                                                                                     |
 | `describeGroup(schemaOrGroup)` | Annotated template for a group type (slots + their node schemas), or template + current slot states for an existing group. |
-| `validateGroup(group)` | Validate all node slots in a group. Returns per-slot pass/fail. |
+| `validateGroup(group)`         | Validate all node slots in a group. Returns per-slot pass/fail.                                                            |
 
 **Metadata** (4)
 
-| Operation | Purpose |
-|-----------|---------|
-| `meta(path)` | Read all metadata fields. |
-| `meta(path, field)` | Read a single metadata field. |
-| `setMeta(path, field, value)` | Set a single metadata field. |
+| Operation                         | Purpose                                  |
+| --------------------------------- | ---------------------------------------- |
+| `meta(path)`                      | Read all metadata fields.                |
+| `meta(path, field)`               | Read a single metadata field.            |
+| `setMeta(path, field, value)`     | Set a single metadata field.             |
 | `setMeta(path, { field: value })` | Set multiple metadata fields atomically. |
 
 **Sections** (7)
 
-| Operation | Purpose |
-|-----------|---------|
-| `sections(path)` | List section IDs and types (no content). |
-| `section(path, section)` | Read section content. |
-| `writeSection(path, section, content)` | Replace section content (text sections). |
-| `appendSection(path, section, content)` | Append to a text section. |
-| `addSection(path, { id, type, after? })` | Insert a new section (required for dynamic sections). |
-| `removeSection(path, section)` | Remove a section. |
+| Operation                                  | Purpose                                                     |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `sections(path)`                           | List section IDs and types (no content).                    |
+| `section(path, section)`                   | Read section content.                                       |
+| `writeSection(path, section, content)`     | Replace section content (text sections).                    |
+| `appendSection(path, section, content)`    | Append to a text section.                                   |
+| `addSection(path, { id, type, after? })`   | Insert a new section (required for dynamic sections).       |
+| `removeSection(path, section)`             | Remove a section.                                           |
 | `populate(path, { metadata?, sections? })` | Bulk write — metadata and/or multiple sections in one call. |
 
 **Items** (4) — polymorphic, dispatches by section content type
 
-| Operation | Purpose |
-|-----------|---------|
-| `item.get(path, section, item)` | Read a single item by ID. |
-| `item.add(path, section, data)` | Add an item. Data shape validated against section type. |
+| Operation                                  | Purpose                                                  |
+| ------------------------------------------ | -------------------------------------------------------- |
+| `item.get(path, section, item)`            | Read a single item by ID.                                |
+| `item.add(path, section, data)`            | Add an item. Data shape validated against section type.  |
 | `item.update(path, section, item, fields)` | Update item fields. Valid fields depend on section type. |
-| `item.remove(path, section, item)` | Remove an item by ID. |
+| `item.remove(path, section, item)`         | Remove an item by ID.                                    |
 
 **Describe & Validate** (2)
 
-| Operation | Purpose |
-|-----------|---------|
+| Operation                | Purpose                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
 | `describe(schemaOrPath)` | Annotated template for a **node** schema, or template + current state for a single slot. LLM entry point before writing a slot. |
-| `validate(path)` | Check a single **node slot** against its node schema. Returns granular pass/fail per check. |
+| `validate(path)`         | Check a single **node slot** against its node schema. Returns granular pass/fail per check.                                     |
 
 `describe`/`validate` operate on individual slots. `describeGroup`/`validateGroup` (under Group Lifecycle) operate on the group and all its slots. `populate` enables single-call node creation — an LLM calls `describe`, builds the complete node, and hands it back via `populate`.
 
@@ -615,14 +639,14 @@ LLMs and consumers call these to read, write, and navigate content. Overloaded s
 
 `item.*` operations accept the same signature regardless of section type. Sidechain resolves the section's content type and validates accordingly. The LLM does not need to know which item API to call — it calls `item.add` and sidechain does the right thing.
 
-| Section Type | `item.add` data | `item.update` fields | Item ID field |
-|---|---|---|---|
-| `task-list` | `{ id, title, status?, tags?, refs?, body? }` | `status, body, notes, tags, refs` | `id` |
-| `collection` | `{ id, title, body }` | `title, body` | `id` |
-| `checklist` | `{ id, label }` | `label, checked` | `id` |
-| `table` | `{ id, ...column_values }` | column values | `id` |
-| `key-value` | `{ key, value, type? }` | `value` | `key` |
-| `reference-list` | `{ target, relation, label? }` | `label, relation` | auto-generated |
+| Section Type     | `item.add` data                               | `item.update` fields              | Item ID field  |
+| ---------------- | --------------------------------------------- | --------------------------------- | -------------- |
+| `task-list`      | `{ id, title, status?, tags?, refs?, body? }` | `status, body, notes, tags, refs` | `id`           |
+| `collection`     | `{ id, title, body }`                         | `title, body`                     | `id`           |
+| `checklist`      | `{ id, label }`                               | `label, checked`                  | `id`           |
+| `table`          | `{ id, ...column_values }`                    | column values                     | `id`           |
+| `key-value`      | `{ key, value, type? }`                       | `value`                           | `key`          |
+| `reference-list` | `{ target, relation, label? }`                | `label, relation`                 | auto-generated |
 
 `text` sections have no items — use `writeSection` / `appendSection` directly.
 
@@ -632,14 +656,14 @@ Checklist example: `item.update(path, section, 'ac-1', { checked: true })` repla
 
 Store configuration and schema management. Typically called at setup, not during content work.
 
-| Operation | Purpose |
-|-----------|---------|
-| `mounts()` | List configured mounts and their filesystem paths. |
-| `listSchemas()` | List registered schema IDs. |
-| `getSchema(schema)` | Read full schema definition. |
-| `registerSchema(schema)` | Register a new schema (library/config only). |
-| `info()` | Store summary: mounts, schemas, content type registry. |
-| `listContentTypes()` | List registered content types and their operations. |
+| Operation                | Purpose                                                |
+| ------------------------ | ------------------------------------------------------ |
+| `mounts()`               | List configured mounts and their filesystem paths.     |
+| `listSchemas()`          | List registered schema IDs.                            |
+| `getSchema(schema)`      | Read full schema definition.                           |
+| `registerSchema(schema)` | Register a new schema (library/config only).           |
+| `info()`                 | Store summary: mounts, schemas, content type registry. |
+| `listContentTypes()`     | List registered content types and their operations.    |
 
 ## Library API
 
@@ -648,24 +672,24 @@ The primary interface. CLI and MCP server wrap this.
 ### Opening a Store
 
 ```typescript
-import { Sidechain } from 'sidechain';
+import { Sidechain } from "sidechain";
 
 const store = await Sidechain.open({
   mounts: {
-    initiatives: { path: 'conduct/initiatives', groupSchema: 'initiative' },
-    archive:     { path: 'conduct/archive', groupSchema: 'archived-initiative' },
-    notes:       { path: 'conduct/notes', groupSchema: 'notebook' },
+    initiatives: { path: "conduct/initiatives", groupSchema: "initiative" },
+    archive: { path: "conduct/archive", groupSchema: "archived-initiative" },
+    notes: { path: "conduct/notes", groupSchema: "notebook" },
   },
   groupSchemas: {
-    'initiative':          initiativeGroupSchema,
-    'archived-initiative': archivedGroupSchema,
-    'notebook':            notebookGroupSchema,
+    initiative: initiativeGroupSchema,
+    "archived-initiative": archivedGroupSchema,
+    notebook: notebookGroupSchema,
   },
   nodeSchemas: {
-    'requirements':        requirementsSchema,
-    'specification':       specificationSchema,
-    'implementation-plan': planSchema,
-    'feedback':            feedbackSchema,
+    requirements: requirementsSchema,
+    specification: specificationSchema,
+    "implementation-plan": planSchema,
+    feedback: feedbackSchema,
   },
 });
 ```
@@ -679,13 +703,13 @@ await store.list();
 //    { id: 'claude-code-extension', schema: 'initiative' }]
 
 // List node slots in a group (returns metadata summary per slot)
-await store.list('capture-arrow-syntax');
+await store.list("capture-arrow-syntax");
 // → [{ id: 'requirements', schema: 'requirements', status: 'locked', empty: false },
 //    { id: 'specification', schema: 'specification', status: 'locked', empty: false },
 //    { id: 'plan', schema: 'implementation-plan', status: 'closed', empty: false },
 //    { id: 'feedback', schema: 'feedback', status: 'active', empty: false }]
 
-await store.list('claude-code-extension');
+await store.list("claude-code-extension");
 // → [{ id: 'requirements', schema: 'requirements', status: 'locked', empty: false },
 //    { id: 'specification', schema: 'specification', status: 'draft', empty: false },
 //    { id: 'plan', schema: 'implementation-plan', status: 'draft', empty: true },    ← slot exists, not yet populated
@@ -703,7 +727,7 @@ await store.mounts();
 
 ```typescript
 // Create a group — materializes all node slots with default metadata
-await store.createGroup('user-auth');
+await store.createGroup("user-auth");
 // Creates: conduct/initiatives/user-auth/
 //   requirements.md  — frontmatter with defaults, empty required sections
 //   specification.md  — frontmatter with defaults, empty required sections
@@ -712,11 +736,11 @@ await store.createGroup('user-auth');
 // → { ok: true, group: 'user-auth', slots: ['requirements','specification','plan','feedback'] }
 
 // Delete a group and all its slots
-await store.deleteGroup('old-feature');
+await store.deleteGroup("old-feature");
 // → { ok: true }
 
 // Describe a group schema — what slots exist, what each needs
-await store.describeGroup('initiative');
+await store.describeGroup("initiative");
 // → {
 //   schema: 'initiative',
 //   description: 'A conduct initiative. Contains requirements, specification, plan, and feedback.',
@@ -729,7 +753,7 @@ await store.describeGroup('initiative');
 // }
 
 // Describe an existing group — schema + current state of each slot
-await store.describeGroup('user-auth');
+await store.describeGroup("user-auth");
 // → { ...schemaInfo,
 //   current: {
 //     slots: [
@@ -742,7 +766,7 @@ await store.describeGroup('user-auth');
 // }
 
 // Validate all slots in a group
-await store.validateGroup('user-auth');
+await store.validateGroup("user-auth");
 // → {
 //   valid: false,
 //   group: 'user-auth',
@@ -755,9 +779,9 @@ await store.validateGroup('user-auth');
 // }
 
 // Check existence
-await store.exists('user-auth');                    // → true (group)
-await store.exists('user-auth/requirements');        // → true (slot)
-await store.exists('nonexistent');                   // → false
+await store.exists("user-auth"); // → true (group)
+await store.exists("user-auth/requirements"); // → true (slot)
+await store.exists("nonexistent"); // → false
 ```
 
 ### Node (Slot) Operations
@@ -766,11 +790,11 @@ Nodes are slots within a group. They exist from group creation. Operations read 
 
 ```typescript
 // Read full node (slot)
-const node = await store.get('capture-arrow-syntax/requirements');
+const node = await store.get("capture-arrow-syntax/requirements");
 // → { path, metadata, sections, empty: false }
 
 // Read an empty slot — exists but has no content
-const empty = await store.get('claude-code-extension/plan');
+const empty = await store.get("claude-code-extension/plan");
 // → { path: 'claude-code-extension/plan',
 //   metadata: { type: 'implementation-plan', status: 'draft', 'last-modified': '2026-02-05' },
 //   sections: [],    ← schema-defined sections not yet written
@@ -781,21 +805,21 @@ const empty = await store.get('claude-code-extension/plan');
 
 ```typescript
 // Read all metadata
-await store.meta('capture-arrow-syntax/requirements');
+await store.meta("capture-arrow-syntax/requirements");
 // → { type: 'requirements', status: 'locked', 'last-modified': '2026-02-05', blocks: [...] }
 
 // Read single field
-await store.meta('capture-arrow-syntax/requirements', 'status');
+await store.meta("capture-arrow-syntax/requirements", "status");
 // → 'locked'
 
 // Set single field
-await store.setMeta('capture-arrow-syntax/requirements', 'status', 'spec-ready');
+await store.setMeta("capture-arrow-syntax/requirements", "status", "spec-ready");
 // → { ok: true, path: '.../@meta/status', value: 'spec-ready', previous: 'draft' }
 
 // Set multiple fields atomically
-await store.setMeta('capture-arrow-syntax/requirements', {
-  status: 'spec-ready',
-  'last-modified': '2026-02-05',
+await store.setMeta("capture-arrow-syntax/requirements", {
+  status: "spec-ready",
+  "last-modified": "2026-02-05",
 });
 // → { ok: true, path: '.../@meta', fields: { status: 'spec-ready', ... } }
 ```
@@ -804,34 +828,34 @@ await store.setMeta('capture-arrow-syntax/requirements', {
 
 ```typescript
 // List sections (IDs and types, no content)
-await store.sections('capture-arrow-syntax/requirements');
+await store.sections("capture-arrow-syntax/requirements");
 // → [{ id: 'overview', type: 'text' },
 //    { id: 'context', type: 'text' },
 //    { id: 'interface', type: 'text' },
 //    { id: 'functional-requirements', type: 'collection' }, ...]
 
 // Read section content
-await store.section('capture-arrow-syntax/requirements', 'overview');
+await store.section("capture-arrow-syntax/requirements", "overview");
 // → { id: 'overview', type: 'text', content: 'Replace the `:>` capture arrow...' }
 
 // Write section content (full replace)
-await store.writeSection('capture-arrow-syntax/requirements', 'overview', 'New content here.');
+await store.writeSection("capture-arrow-syntax/requirements", "overview", "New content here.");
 // → { ok: true, ... }
 
 // Append to text section
-await store.appendSection('capture-arrow-syntax/requirements', 'notes', '\nAdditional note.');
+await store.appendSection("capture-arrow-syntax/requirements", "notes", "\nAdditional note.");
 // → { ok: true, ... }
 
 // Add new section
-await store.addSection('capture-arrow-syntax/requirements', {
-  id: 'implementation-notes',
-  type: 'text',
-  after: 'functional-requirements',  // insertion point (optional, default: end)
+await store.addSection("capture-arrow-syntax/requirements", {
+  id: "implementation-notes",
+  type: "text",
+  after: "functional-requirements", // insertion point (optional, default: end)
 });
 // → { ok: true, ... }
 
 // Remove section
-await store.removeSection('capture-arrow-syntax/requirements', 'notes');
+await store.removeSection("capture-arrow-syntax/requirements", "notes");
 // → { ok: true, ... }
 ```
 
@@ -841,55 +865,58 @@ Polymorphic — same API regardless of section type. Sidechain dispatches by con
 
 ```typescript
 // --- task-list section ---
-await store.item.add('feature/plan', 'phase-1', {
-  id: '1.5',
-  title: 'Add integration tests',
-  status: 'pending',
-  tags: ['NOD'],
-  refs: ['AC-3'],
-  body: 'Spec Sections: Acceptance Criteria\n\nFiles:\n- Create tests/integration/',
+await store.item.add("feature/plan", "phase-1", {
+  id: "1.5",
+  title: "Add integration tests",
+  status: "pending",
+  tags: ["NOD"],
+  refs: ["AC-3"],
+  body: "Spec Sections: Acceptance Criteria\n\nFiles:\n- Create tests/integration/",
 });
 
-await store.item.update('feature/plan', 'phase-1', '1.2', {
-  status: 'done',
-  notes: 'Completed with 3 test files.',
+await store.item.update("feature/plan", "phase-1", "1.2", {
+  status: "done",
+  notes: "Completed with 3 test files.",
 });
 
-await store.item.get('feature/plan', 'phase-1', '1.2');
+await store.item.get("feature/plan", "phase-1", "1.2");
 // → { id: '1.2', title: '...', status: 'done', body: '...', notes: '...', ... }
 
-await store.item.remove('feature/plan', 'phase-1', '1.5');
+await store.item.remove("feature/plan", "phase-1", "1.5");
 
 // --- collection section ---
-await store.item.add('feature/requirements', 'functional-requirements', {
-  id: 'FR-AUTH-002',
-  title: 'Session Expiry',
-  body: 'Sessions expire after 24 hours of inactivity.\n\n**Acceptance Criteria:**\n\n- [ ] Expired sessions return 401',
+await store.item.add("feature/requirements", "functional-requirements", {
+  id: "FR-AUTH-002",
+  title: "Session Expiry",
+  body: "Sessions expire after 24 hours of inactivity.\n\n**Acceptance Criteria:**\n\n- [ ] Expired sessions return 401",
 });
 
-await store.item.update('feature/requirements', 'functional-requirements', 'FR-AUTH-002', {
-  body: 'Sessions expire after 12 hours of inactivity.',
+await store.item.update("feature/requirements", "functional-requirements", "FR-AUTH-002", {
+  body: "Sessions expire after 12 hours of inactivity.",
 });
 
 // --- checklist section ---
-await store.item.update('feature/spec', 'acceptance-criteria', 'ac-1', { checked: true });
+await store.item.update("feature/spec", "acceptance-criteria", "ac-1", { checked: true });
 // equivalent to the old checklist.check — just a field update
 
-await store.item.add('feature/spec', 'acceptance-criteria', {
-  id: 'ac-4',
-  label: 'Rate limiting enforced',
+await store.item.add("feature/spec", "acceptance-criteria", {
+  id: "ac-4",
+  label: "Rate limiting enforced",
 });
 
 // --- table section ---
-await store.item.add('feature/spec', 'api-endpoints', {
-  id: 'r-3', method: 'DELETE', path: '/session', auth: true,
+await store.item.add("feature/spec", "api-endpoints", {
+  id: "r-3",
+  method: "DELETE",
+  path: "/session",
+  auth: true,
 });
 
 // --- reference-list section ---
-await store.item.add('feature/spec', 'dependencies', {
-  target: 'feature/requirements',
-  label: 'Source requirement',
-  relation: 'implements',
+await store.item.add("feature/spec", "dependencies", {
+  target: "feature/requirements",
+  label: "Source requirement",
+  relation: "implements",
 });
 ```
 
@@ -898,23 +925,23 @@ await store.item.add('feature/spec', 'dependencies', {
 Write an entire node — metadata and sections — in one call. An LLM calls `describe` to learn the schema, builds the full content, and hands it back via `populate`.
 
 ```typescript
-await store.populate('user-auth/requirements', {
+await store.populate("user-auth/requirements", {
   metadata: {
-    'last-modified': '2026-02-05',
-    blocks: ['user-auth/specification'],
+    "last-modified": "2026-02-05",
+    blocks: ["user-auth/specification"],
   },
   sections: [
-    { id: 'overview', content: 'User authentication via email and password.' },
+    { id: "overview", content: "User authentication via email and password." },
     {
-      id: 'functional-requirements',
+      id: "functional-requirements",
       content: {
         items: [
-          { id: 'FR-AUTH-001', title: 'Email/Password Login', body: 'The system authenticates...' },
-          { id: 'FR-AUTH-002', title: 'Session Expiry', body: 'Sessions expire after 24 hours...' },
+          { id: "FR-AUTH-001", title: "Email/Password Login", body: "The system authenticates..." },
+          { id: "FR-AUTH-002", title: "Session Expiry", body: "Sessions expire after 24 hours..." },
         ],
       },
     },
-    { id: 'out-of-scope', content: '- OAuth/SSO integration (phase 2)' },
+    { id: "out-of-scope", content: "- OAuth/SSO integration (phase 2)" },
   ],
 });
 // → { ok: true, path: 'user-auth/requirements', sections: 3, metadata: 2 }
@@ -926,7 +953,7 @@ await store.populate('user-auth/requirements', {
 
 ```typescript
 // Describe a schema — returns annotated template for LLMs
-await store.describe('requirements');
+await store.describe("requirements");
 // → {
 //   schema: 'requirements',
 //   description: 'Captures user needs and acceptance criteria for a feature or change.',
@@ -948,7 +975,7 @@ await store.describe('requirements');
 // }
 
 // Describe a specific node — schema + current state
-await store.describe('capture-arrow-syntax/requirements');
+await store.describe("capture-arrow-syntax/requirements");
 // → same as above, plus:
 //   { ...schemaInfo,
 //     current: {
@@ -964,7 +991,7 @@ await store.describe('capture-arrow-syntax/requirements');
 //   }
 
 // Validate a node against its schema
-await store.validate('capture-arrow-syntax/requirements');
+await store.validate("capture-arrow-syntax/requirements");
 // → {
 //   valid: true,
 //   schema: 'requirements',
@@ -979,7 +1006,7 @@ await store.validate('capture-arrow-syntax/requirements');
 // }
 
 // Validation failure example
-await store.validate('new-feature/requirements');
+await store.validate("new-feature/requirements");
 // → {
 //   valid: false,
 //   schema: 'requirements',
@@ -994,11 +1021,11 @@ await store.validate('new-feature/requirements');
 // }
 
 // Validate a schemaless node — only structural checks (frontmatter parseable, sections well-formed)
-await store.validate('monorepo-migration/notes');
+await store.validate("monorepo-migration/notes");
 // → { valid: true, schema: null, checks: [...structural checks...] }
 
 // Describe a plan schema — shows dynamic section declarations
-await store.describe('implementation-plan');
+await store.describe("implementation-plan");
 // → {
 //   schema: 'implementation-plan',
 //   description: 'Phased task list with coverage tracking.',
@@ -1014,7 +1041,7 @@ await store.describe('implementation-plan');
 // }
 
 // Describe an existing plan — schema + current state including dynamic sections
-await store.describe('rill-check/plan');
+await store.describe("rill-check/plan");
 // → { ...schemaInfo,
 //   current: {
 //     metadata: { type: 'implementation-plan', status: 'closed', coverage: '46/46 requirements (100%)', ... },
@@ -1032,7 +1059,7 @@ await store.describe('rill-check/plan');
 // }
 
 // Validate a plan — includes dynamic section min count check
-await store.validate('rill-check/plan');
+await store.validate("rill-check/plan");
 // → {
 //   valid: true,
 //   schema: 'implementation-plan',
@@ -1054,7 +1081,7 @@ The library throws typed exceptions. CLI and MCP catch these and return `{ ok: f
 
 ```typescript
 try {
-  await store.setMeta('feature/requirements', 'status', 'invalid');
+  await store.setMeta("feature/requirements", "status", "invalid");
 } catch (e) {
   // e.code === 'VALIDATION_ERROR'
   // e.path === 'feature/requirements/@meta/status'
@@ -1063,14 +1090,14 @@ try {
 }
 
 try {
-  await store.get('nonexistent/requirements');
+  await store.get("nonexistent/requirements");
 } catch (e) {
   // e.code === 'NOT_FOUND'
   // e.path === 'nonexistent/requirements'
 }
 
 try {
-  await store.section('feature/requirements', 'nonexistent');
+  await store.section("feature/requirements", "nonexistent");
 } catch (e) {
   // e.code === 'SECTION_NOT_FOUND'
   // e.path === 'feature/requirements/nonexistent'
@@ -1182,12 +1209,29 @@ Every schema element carries a natural language `description` field. These descr
   "description": "A content article with metadata and structured sections.",
   "metadata": {
     "fields": {
-      "type":          { "type": "string",   "required": true,  "description": "Document type identifier. Must match a registered schema ID." },
-      "last-modified": { "type": "date",     "required": true,  "description": "ISO 8601 date of last content change." },
-      "status":        { "type": "enum",     "values": ["draft", "published", "archived"], "required": true, "default": "draft",
-                         "description": "Lifecycle state." },
-      "author":        { "type": "string",   "required": false, "description": "Author name." },
-      "tags":          { "type": "string[]", "required": false, "description": "Content tags for categorization." }
+      "type": {
+        "type": "string",
+        "required": true,
+        "description": "Document type identifier. Must match a registered schema ID."
+      },
+      "last-modified": {
+        "type": "date",
+        "required": true,
+        "description": "ISO 8601 date of last content change."
+      },
+      "status": {
+        "type": "enum",
+        "values": ["draft", "published", "archived"],
+        "required": true,
+        "default": "draft",
+        "description": "Lifecycle state."
+      },
+      "author": { "type": "string", "required": false, "description": "Author name." },
+      "tags": {
+        "type": "string[]",
+        "required": false,
+        "description": "Content tags for categorization."
+      }
     }
   },
   "sections": {
@@ -1196,7 +1240,11 @@ Every schema element carries a natural language `description` field. These descr
       { "id": "body", "type": "text", "description": "Main article content in markdown." }
     ],
     "optional": [
-      { "id": "comments", "type": "collection", "description": "Reader comments. Each item: id, title (commenter), body (comment text)." },
+      {
+        "id": "comments",
+        "type": "collection",
+        "description": "Reader comments. Each item: id, title (commenter), body (comment text)."
+      },
       { "id": "related", "type": "reference-list", "description": "Links to related articles." }
     ]
   }
@@ -1215,8 +1263,12 @@ Schemas can declare sections with variable count using the `dynamic` key. This h
   "description": "Release changelog with version entries.",
   "metadata": {
     "fields": {
-      "type":          { "type": "string", "required": true,  "description": "Document type identifier." },
-      "last-modified": { "type": "date",   "required": true,  "description": "ISO 8601 date of last content change." }
+      "type": { "type": "string", "required": true, "description": "Document type identifier." },
+      "last-modified": {
+        "type": "date",
+        "required": true,
+        "description": "ISO 8601 date of last content change."
+      }
     }
   },
   "sections": {
@@ -1240,25 +1292,26 @@ Conduct's implementation-plan schema uses dynamic sections for phases (`phase-{n
 
 **`dynamic` declaration fields:**
 
-| Field | Purpose |
-|-------|---------|
-| `id-pattern` | Pattern with typed placeholders for matching section IDs. |
-| `type` | Required content type for matching sections. |
-| `min` | Minimum count. `validate()` checks at least this many matching sections exist. Default: 0. |
-| `description` | Natural language description surfaced by `describe()`. |
+| Field         | Purpose                                                                                    |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| `id-pattern`  | Pattern with typed placeholders for matching section IDs.                                  |
+| `type`        | Required content type for matching sections.                                               |
+| `min`         | Minimum count. `validate()` checks at least this many matching sections exist. Default: 0. |
+| `description` | Natural language description surfaced by `describe()`.                                     |
 
 **Pattern grammar:**
 
 Patterns use typed placeholders that constrain `addSection` IDs:
 
-| Placeholder | Matches | Regex | Example |
-|---|---|---|---|
-| `{n}` | One or more digits | `[0-9]+` | `phase-1`, `phase-12` |
-| `{name}` | Word characters | `[a-z0-9][a-z0-9-]*` | `domain-auth`, `domain-billing` |
+| Placeholder | Matches            | Regex                | Example                         |
+| ----------- | ------------------ | -------------------- | ------------------------------- |
+| `{n}`       | One or more digits | `[0-9]+`             | `phase-1`, `phase-12`           |
+| `{name}`    | Word characters    | `[a-z0-9][a-z0-9-]*` | `domain-auth`, `domain-billing` |
 
 `addSection` rejects IDs that don't match any static (required/optional) or dynamic pattern. Creating `phase-banana` against `phase-{n}` fails with `VALIDATION_ERROR`. This is a constraint, not just matching — patterns govern what IDs are legal.
 
 **Schema enforcement for dynamic sections:**
+
 - `addSection()` validates the ID against declared patterns and rejects non-matching IDs
 - `addSection()` with a matching ID inherits the declared type if not explicitly provided
 - `validate()` checks that at least `min` sections matching the pattern exist
@@ -1267,15 +1320,15 @@ Patterns use typed placeholders that constrain `addSection` IDs:
 
 ### Metadata Field Types
 
-| Type | JSON Value | Validation |
-|------|-----------|------------|
-| `string` | `"text"` | Non-empty if required |
-| `number` | `42` | Numeric value |
-| `boolean` | `true` | Boolean value |
-| `enum` | `"must"` | Value in declared `values` list |
-| `string[]` | `["a","b"]` | Array of strings |
-| `date` | `"2026-02-05"` | ISO 8601 date |
-| `ref` | `"x/spec"` | Valid sidechain path |
+| Type       | JSON Value     | Validation                      |
+| ---------- | -------------- | ------------------------------- |
+| `string`   | `"text"`       | Non-empty if required           |
+| `number`   | `42`           | Numeric value                   |
+| `boolean`  | `true`         | Boolean value                   |
+| `enum`     | `"must"`       | Value in declared `values` list |
+| `string[]` | `["a","b"]`    | Array of strings                |
+| `date`     | `"2026-02-05"` | ISO 8601 date                   |
+| `ref`      | `"x/spec"`     | Valid sidechain path            |
 
 ### Schema Enforcement Rules
 
@@ -1353,19 +1406,20 @@ This keeps sidechain's parser deterministic — it splits on `## ` headings and 
 
 Sections have types. Types define structure. All item types share the same polymorphic API (`item.get/add/update/remove`); sidechain dispatches by type.
 
-| Type | Structure | Section ops | Item ops |
-|------|-----------|-------------|----------|
-| `text` | Markdown prose | write, append | — (no items) |
-| `task-list` | Items with status, tags, refs, body, notes | read | get, add, update, remove |
-| `collection` | Items with ID, title, and markdown body | read | get, add, update, remove |
-| `checklist` | Boolean items with labels | read | get, add, update, remove |
-| `table` | Rows with typed columns | read | get, add, update, remove |
-| `key-value` | Typed pairs | read | get, add, update, remove |
-| `reference-list` | Typed links to other nodes | read | get, add, update, remove |
+| Type             | Structure                                  | Section ops   | Item ops                 |
+| ---------------- | ------------------------------------------ | ------------- | ------------------------ |
+| `text`           | Markdown prose                             | write, append | — (no items)             |
+| `task-list`      | Items with status, tags, refs, body, notes | read          | get, add, update, remove |
+| `collection`     | Items with ID, title, and markdown body    | read          | get, add, update, remove |
+| `checklist`      | Boolean items with labels                  | read          | get, add, update, remove |
+| `table`          | Rows with typed columns                    | read          | get, add, update, remove |
+| `key-value`      | Typed pairs                                | read          | get, add, update, remove |
+| `reference-list` | Typed links to other nodes                 | read          | get, add, update, remove |
 
 ### Extensibility
 
 Consumers register custom content types with:
+
 1. A **type schema** — the JSON shape of `content`
 2. A **serializer** — per-backend persistence logic (markdown ↔ JSON)
 3. **Operations** — named mutations with input/output contracts
@@ -1374,12 +1428,12 @@ Consumers register custom content types with:
 
 Default: filesystem with markdown + YAML frontmatter. Backend is invisible to the consumer.
 
-| Backend | Characteristics |
-|---------|-----------------|
-| Filesystem | Git-friendly, human-readable, zero dependencies |
-| SQLite | Single-file, queryable, good for standalone agents |
-| Remote API | Multi-user, hosted, webhook-capable |
-| In-memory | Testing, ephemeral sessions |
+| Backend    | Characteristics                                    |
+| ---------- | -------------------------------------------------- |
+| Filesystem | Git-friendly, human-readable, zero dependencies    |
+| SQLite     | Single-file, queryable, good for standalone agents |
+| Remote API | Multi-user, hosted, webhook-capable                |
+| In-memory  | Testing, ephemeral sessions                        |
 
 ### Backend Contract
 
@@ -1407,22 +1461,24 @@ The default backend. Files look like what a human would write by hand.
 
 **Parsing rules** (normalizations we require):
 
-| Element | Convention | Rationale |
-|---------|-----------|-----------|
-| Metadata | YAML frontmatter (`---` delimited) | Already standard in conduct |
-| Sections | `## ` (h2) headings | Consistent delimiter for parser |
-| Subsections | `### ` within a section | Part of section content, not split further |
-| Checklists | `- [ ]` / `- [x]` markdown | Native GitHub-flavored markdown |
-| Task lists | `[x] **1.1** \`[TAG]\` Title` + indented body + `> Notes:` | Conduct's existing format, normalized |
-| Tables | Markdown pipe tables | Standard, git-diffable |
+| Element     | Convention                                               | Rationale                                  |
+| ----------- | -------------------------------------------------------- | ------------------------------------------ |
+| Metadata    | YAML frontmatter (`---` delimited)                       | Already standard in conduct                |
+| Sections    | `## ` (h2) headings                                      | Consistent delimiter for parser            |
+| Subsections | `### ` within a section                                  | Part of section content, not split further |
+| Checklists  | `- [ ]` / `- [x]` markdown                               | Native GitHub-flavored markdown            |
+| Task lists  | `[x] **1.1** \`[TAG]\` Title`+ indented body +`> Notes:` | Conduct's existing format, normalized      |
+| Tables      | Markdown pipe tables                                     | Standard, git-diffable                     |
 
 **What the filesystem backend does:**
+
 - Parses frontmatter → metadata object
 - Splits on `## ` headings → section list
 - Detects content type per section from schema (or infers from content patterns)
 - Serializes JSON mutations back to markdown
 
 **What it does not do:**
+
 - Create hidden metadata files
 - Require any sidechain-specific directory structure
 - Produce files that look wrong without sidechain
@@ -1433,14 +1489,14 @@ The default backend. Files look like what a human would write by hand.
 
 ### Division of Responsibility
 
-| Concern | Sidechain | Rill |
-|---------|-----------|------|
-| Read a node | `get` returns JSON | Receives structured data |
-| Filter nodes | Returns full list | `where`, `select`, `each` filter/transform |
-| Cross-node queries | Not built in | Pipes `list` through filters |
-| Batch operations | Single-item mutations | `each` loops over mutations |
-| Aggregation | Not built in | `count`, `group-by`, `reduce` |
-| Conditional logic | Not built in | `if`, `match`, pipe branching |
+| Concern            | Sidechain             | Rill                                       |
+| ------------------ | --------------------- | ------------------------------------------ |
+| Read a node        | `get` returns JSON    | Receives structured data                   |
+| Filter nodes       | Returns full list     | `where`, `select`, `each` filter/transform |
+| Cross-node queries | Not built in          | Pipes `list` through filters               |
+| Batch operations   | Single-item mutations | `each` loops over mutations                |
+| Aggregation        | Not built in          | `count`, `group-by`, `reduce`              |
+| Conditional logic  | Not built in          | `if`, `match`, pipe branching              |
 
 ### Examples
 
@@ -1508,12 +1564,12 @@ Groups are accessed by cryptographically secure addresses, not enumerable names.
 
 ### Two Layers
 
-| Layer | Purpose | Scope |
-|-------|---------|-------|
-| **Authentication** | Proves identity to sidechain. Grants global permissions (create group, list own groups). | Per-app or per-user. |
-| **Group address** | Grants access to a specific group and its slots. | Per-group. Capability token. |
+| Layer              | Purpose                                                                                  | Scope                        |
+| ------------------ | ---------------------------------------------------------------------------------------- | ---------------------------- |
+| **Authentication** | Proves identity to sidechain. Grants global permissions (create group, list own groups). | Per-app or per-user.         |
+| **Group address**  | Grants access to a specific group and its slots.                                         | Per-group. Capability token. |
 
-Authentication controls *who can talk to sidechain*. Group addresses control *what content they can reach*. An authenticated session with no group addresses can create new groups but cannot see existing ones.
+Authentication controls _who can talk to sidechain_. Group addresses control _what content they can reach_. An authenticated session with no group addresses can create new groups but cannot see existing ones.
 
 ### Architecture: Client ↔ Store
 
@@ -1533,10 +1589,10 @@ LLM                    Client                          Store
  │                      │                               │
 ```
 
-| Layer | Responsibility | Speaks |
-|-------|---------------|--------|
-| **Client** | Name resolution, address storage, session config. Presents friendly-name API. | Friendly names in, addresses out. |
-| **Store** | Content operations, schema validation, backend dispatch. Never sees friendly names. | Addresses only. |
+| Layer      | Responsibility                                                                      | Speaks                            |
+| ---------- | ----------------------------------------------------------------------------------- | --------------------------------- |
+| **Client** | Name resolution, address storage, session config. Presents friendly-name API.       | Friendly names in, addresses out. |
+| **Store**  | Content operations, schema validation, backend dispatch. Never sees friendly names. | Addresses only.                   |
 
 The client maintains a local mapping of friendly names to addresses:
 
@@ -1616,10 +1672,10 @@ Sidechain supports **both node-level and section-level tokens** from day one, im
 
 **Two granularities:**
 
-| Scope | Covers | Use case |
-|-------|--------|----------|
-| **Node token** | All metadata + all sections | Full-node writes via `populate`, `setMeta` |
-| **Section token** | Single section content | Section-scoped writes via `writeSection`, `item.update` |
+| Scope             | Covers                      | Use case                                                |
+| ----------------- | --------------------------- | ------------------------------------------------------- |
+| **Node token**    | All metadata + all sections | Full-node writes via `populate`, `setMeta`              |
+| **Section token** | Single section content      | Section-scoped writes via `writeSection`, `item.update` |
 
 Each section produces its own salted hash. The node token is the salted hash of concatenated section hashes plus metadata hash. Both token types appear in read responses:
 
@@ -1641,21 +1697,21 @@ A section-scoped write carries the section token. Sidechain validates just that 
 
 Backends produce content hashes. The core layer salts them. Backends never see or manage tokens directly.
 
-| Backend | Hash Source |
-|---------|------------|
-| Filesystem | Content hash of serialized node |
-| SQLite | Content hash of row data |
-| Remote API | Content hash (server-side salt) |
-| In-memory | Content hash of in-memory representation |
+| Backend    | Hash Source                              |
+| ---------- | ---------------------------------------- |
+| Filesystem | Content hash of serialized node          |
+| SQLite     | Content hash of row data                 |
+| Remote API | Content hash (server-side salt)          |
+| In-memory  | Content hash of in-memory representation |
 
 ### Enforcement Modes
 
 The consumer configures enforcement at store level:
 
-| Mode | Token absent | Token present, stale |
-|------|-------------|---------------------|
-| **strict** | Write rejected | Write rejected |
-| **permissive** (default) | Write allowed | Write rejected |
+| Mode                     | Token absent   | Token present, stale |
+| ------------------------ | -------------- | -------------------- |
+| **strict**               | Write rejected | Write rejected       |
+| **permissive** (default) | Write allowed  | Write rejected       |
 
 Permissive mode lets single-agent workflows skip tokens entirely. Strict mode enforces proof-of-read for every write — appropriate for multi-tenant or multi-agent environments.
 
@@ -1684,7 +1740,7 @@ update phase-1/1.3 → token C (uses token B, no re-read needed)
 - [ ] ID generation — consumer-provided only, or auto-generation option?
 - [ ] Package scope — standalone npm package? Monorepo with core + backends + CLI + MCP?
 - [ ] Rill integration depth — sidechain as rill-native commands, or just CLI piping?
-- [x] Task-list markdown format — formalized: `[x] **ID** \`[TAG]\` Title` + indented body + `> Notes:`. Items carry `id`, `title`, `status`, `tags`, `refs`, `body`, `notes`.
+- [x] Task-list markdown format — formalized: `[x] **ID** \`[TAG]\` Title`+ indented body +`> Notes:`. Items carry `id`, `title`, `status`, `tags`, `refs`, `body`, `notes`.
 - [x] Section type inference — LLM-driven, not parser heuristics. Schemaless nodes read as `text`; LLM generates schema. See §Schema Generation.
 - [ ] Group addressing — see §Group Addressing above. Wire format and crypto details TBD.
 

@@ -10,15 +10,16 @@
  * Failure: { ok: false, error, message }
  */
 
-import * as fs from 'node:fs';
-import * as path from 'node:path';
+import * as fs from "node:fs";
+import * as path from "node:path";
 
-import { Sidechain } from '../core/store.js';
-import { DEFAULT_CONFIG_FILE } from '../shared/constants.js';
-import { formatError } from '../shared/format-error.js';
-import type { SidechainConfig } from '../types/config.js';
-import type { ControlPlane } from '../types/control-plane.js';
-import type { Store } from '../types/store.js';
+import { Sidechain } from "../core/store.js";
+import { DEFAULT_CONFIG_FILE } from "../shared/constants.js";
+import { formatError } from "../shared/format-error.js";
+import type { SidechainConfig } from "../types/config.js";
+import type { ControlPlane } from "../types/control-plane.js";
+import type { Store } from "../types/store.js";
+import { parseContentFlag, requireContentFlag, tokenOptions } from "./content-flags.js";
 
 /**
  * Parse command-line arguments into command, args, and flags
@@ -28,7 +29,7 @@ function parseArgs(argv: string[]): {
   args: string[];
   flags: Record<string, string | boolean>;
 } {
-  const command = argv[2] ?? '';
+  const command = argv[2] ?? "";
   const args: string[] = [];
   const flags: Record<string, string | boolean> = {};
 
@@ -39,12 +40,12 @@ function parseArgs(argv: string[]): {
       break;
     }
 
-    if (arg.startsWith('--')) {
+    if (arg.startsWith("--")) {
       const flagName = arg.slice(2);
       const nextArg = argv[i + 1];
 
       // Check if next arg is a value or another flag
-      if (nextArg !== undefined && !nextArg.startsWith('--')) {
+      if (nextArg !== undefined && !nextArg.startsWith("--")) {
         flags[flagName] = nextArg;
         i += 2;
       } else {
@@ -70,7 +71,7 @@ function loadConfig(configPath: string): SidechainConfig {
     throw new Error(`Configuration file not found: ${resolvedPath}`);
   }
 
-  const configContent = fs.readFileSync(resolvedPath, 'utf-8');
+  const configContent = fs.readFileSync(resolvedPath, "utf-8");
   const config = JSON.parse(configContent) as SidechainConfig;
 
   return config;
@@ -94,10 +95,10 @@ function requireArg(args: string[], index: number, name: string): string {
  */
 function parseJsonFlag(
   flags: Record<string, string | boolean>,
-  flagName: string
+  flagName: string,
 ): Record<string, unknown> {
   const value = flags[flagName];
-  if (typeof value !== 'string') {
+  if (typeof value !== "string") {
     throw new Error(`Missing required flag: --${flagName}`);
   }
 
@@ -105,7 +106,8 @@ function parseJsonFlag(
     return JSON.parse(value) as Record<string, unknown>;
   } catch (error) {
     throw new Error(
-      `Invalid JSON in --${flagName}: ${error instanceof Error ? error.message : 'unknown error'}`
+      `Invalid JSON in --${flagName}: ${error instanceof Error ? error.message : "unknown error"}`,
+      { cause: error },
     );
   }
 }
@@ -117,10 +119,10 @@ async function routeCommand(
   store: Store & ControlPlane,
   command: string,
   args: string[],
-  flags: Record<string, string | boolean>
+  flags: Record<string, string | boolean>,
 ): Promise<unknown> {
   switch (command) {
-    case 'list': {
+    case "list": {
       // sidechain list [group]
       const group = args[0];
       if (group !== undefined) {
@@ -132,53 +134,52 @@ async function routeCommand(
       }
     }
 
-    case 'exists': {
+    case "exists": {
       // sidechain exists <path>
-      const nodePath = requireArg(args, 0, 'path');
+      const nodePath = requireArg(args, 0, "path");
       const exists = await store.exists(nodePath);
       return { ok: true, exists };
     }
 
-    case 'get': {
+    case "get": {
       // sidechain get <path>
-      const nodePath = requireArg(args, 0, 'path');
+      const nodePath = requireArg(args, 0, "path");
       const node = await store.get(nodePath);
       return { ok: true, ...node };
     }
 
-    case 'create-group': {
+    case "create-group": {
       // sidechain create-group <schema-id> [--client <id>]
-      const schemaId = requireArg(args, 0, 'schema-id');
-      const client =
-        typeof flags['client'] === 'string' ? flags['client'] : 'cli';
+      const schemaId = requireArg(args, 0, "schema-id");
+      const client = typeof flags["client"] === "string" ? flags["client"] : "cli";
       const result = await store.createGroup(schemaId, { client });
       return { ok: true, ...result };
     }
 
-    case 'delete-group': {
+    case "delete-group": {
       // sidechain delete-group <id>
-      const groupAddress = requireArg(args, 0, 'group-address');
+      const groupAddress = requireArg(args, 0, "group-address");
       const result = await store.deleteGroup(groupAddress);
       return result;
     }
 
-    case 'describe-group': {
+    case "describe-group": {
       // sidechain describe-group <ref>
-      const groupAddress = requireArg(args, 0, 'group-address');
+      const groupAddress = requireArg(args, 0, "group-address");
       const result = await store.describeGroup(groupAddress);
       return { ok: true, ...result };
     }
 
-    case 'validate-group': {
+    case "validate-group": {
       // sidechain validate-group <group>
-      const groupAddress = requireArg(args, 0, 'group-address');
+      const groupAddress = requireArg(args, 0, "group-address");
       const result = await store.validateGroup(groupAddress);
       return { ok: true, ...result };
     }
 
-    case 'meta': {
+    case "meta": {
       // sidechain meta <path> [field]
-      const nodePath = requireArg(args, 0, 'path');
+      const nodePath = requireArg(args, 0, "path");
       const field = args[1];
       if (field !== undefined) {
         const result = await store.meta(nodePath, field);
@@ -189,17 +190,13 @@ async function routeCommand(
       }
     }
 
-    case 'set-meta': {
+    case "set-meta": {
       // sidechain set-meta <path> <field> <value>
       const nodePath = args[0];
       const field = args[1];
       const value = args[2];
-      if (
-        nodePath === undefined ||
-        field === undefined ||
-        value === undefined
-      ) {
-        throw new Error('Missing required arguments: path, field, value');
+      if (nodePath === undefined || field === undefined || value === undefined) {
+        throw new Error("Missing required arguments: path, field, value");
       }
       // Parse value as JSON if possible
       let parsedValue: unknown = value;
@@ -212,124 +209,108 @@ async function routeCommand(
       return result;
     }
 
-    case 'sections': {
+    case "sections": {
       // sidechain sections <path>
-      const nodePath = requireArg(args, 0, 'path');
+      const nodePath = requireArg(args, 0, "path");
       const result = await store.sections(nodePath);
       return { ok: true, sections: result };
     }
 
-    case 'section': {
+    case "section": {
       // sidechain section <path> <id>
       const nodePath = args[0];
       const sectionId = args[1];
       if (nodePath === undefined || sectionId === undefined) {
-        throw new Error('Missing required arguments: path, section-id');
+        throw new Error("Missing required arguments: path, section-id");
       }
       const result = await store.section(nodePath, sectionId);
       return { ok: true, ...result };
     }
 
-    case 'write-section': {
-      // sidechain write-section <path> <id> --content <text>
+    case "write-section": {
+      // sidechain write-section <path> <id> --content <text|json> [--token <t>]
+      // --content is parsed as JSON only when it yields an object or array
+      // (structured sections); everything else, including text that happens to
+      // be valid JSON such as `123` or `"x"`, is written as the raw string.
       const nodePath = args[0];
       const sectionId = args[1];
-      const content = flags['content'];
-      if (
-        nodePath === undefined ||
-        sectionId === undefined ||
-        content === undefined
-      ) {
-        throw new Error(
-          'Missing required arguments: path, section-id, --content'
-        );
+      if (nodePath === undefined || sectionId === undefined) {
+        throw new Error("Missing required arguments: path, section-id, --content");
       }
-      const result = await store.writeSection(
-        nodePath,
-        sectionId,
-        content as string
-      );
+      const content = parseContentFlag(requireContentFlag(flags));
+      const result = await store.writeSection(nodePath, sectionId, content, tokenOptions(flags));
       return result;
     }
 
-    case 'append-section': {
+    case "append-section": {
       // sidechain append-section <path> <id> --content <text>
       const nodePath = args[0];
       const sectionId = args[1];
-      const content = flags['content'];
-      if (
-        nodePath === undefined ||
-        sectionId === undefined ||
-        content === undefined
-      ) {
-        throw new Error(
-          'Missing required arguments: path, section-id, --content'
-        );
+      if (nodePath === undefined || sectionId === undefined) {
+        throw new Error("Missing required arguments: path, section-id, --content");
       }
-      const result = await store.appendSection(
-        nodePath,
-        sectionId,
-        content as string
-      );
+      const content = requireContentFlag(flags);
+      const result = await store.appendSection(nodePath, sectionId, content, tokenOptions(flags));
       return result;
     }
 
-    case 'add-section': {
+    case "add-section": {
       // sidechain add-section <path> --id <id> --type <type> [--after <section>]
       const nodePath = args[0];
-      const id = flags['id'];
-      const type = flags['type'];
-      const after = flags['after'];
+      const id = flags["id"];
+      const type = flags["type"];
+      const after = flags["after"];
       if (nodePath === undefined || id === undefined || type === undefined) {
-        throw new Error('Missing required arguments: path, --id, --type');
+        throw new Error("Missing required arguments: path, --id, --type");
       }
       const def: { id: string; type: string; after?: string } = {
         id: id as string,
         type: type as string,
       };
-      if (typeof after === 'string') {
+      if (typeof after === "string") {
         def.after = after;
       }
       const result = await store.addSection(nodePath, def);
       return result;
     }
 
-    case 'remove-section': {
+    case "remove-section": {
       // sidechain remove-section <path> <id>
       const nodePath = args[0];
       const sectionId = args[1];
       if (nodePath === undefined || sectionId === undefined) {
-        throw new Error('Missing required arguments: path, section-id');
+        throw new Error("Missing required arguments: path, section-id");
       }
       const result = await store.removeSection(nodePath, sectionId);
       return result;
     }
 
-    case 'populate': {
+    case "populate": {
       // sidechain populate <path> --data '{...}' | --file <file>
-      const nodePath = requireArg(args, 0, 'path');
+      const nodePath = requireArg(args, 0, "path");
 
       let populateData: unknown;
-      if (flags['data'] !== undefined) {
+      if (flags["data"] !== undefined) {
         // Parse --data JSON
-        populateData = parseJsonFlag(flags, 'data');
-      } else if (flags['file'] !== undefined) {
+        populateData = parseJsonFlag(flags, "data");
+      } else if (flags["file"] !== undefined) {
         // Read file content
-        const filePath = flags['file'] as string;
+        const filePath = flags["file"] as string;
         const resolvedPath = path.resolve(process.cwd(), filePath);
         if (!fs.existsSync(resolvedPath)) {
           throw new Error(`File not found: ${resolvedPath}`);
         }
-        const fileContent = fs.readFileSync(resolvedPath, 'utf-8');
+        const fileContent = fs.readFileSync(resolvedPath, "utf-8");
         try {
           populateData = JSON.parse(fileContent);
         } catch (error) {
           throw new Error(
-            `Invalid JSON in file ${filePath}: ${error instanceof Error ? error.message : 'unknown error'}`
+            `Invalid JSON in file ${filePath}: ${error instanceof Error ? error.message : "unknown error"}`,
+            { cause: error },
           );
         }
       } else {
-        throw new Error('Missing required flag: --data or --file');
+        throw new Error("Missing required flag: --data or --file");
       }
 
       const result = await store.populate(
@@ -337,58 +318,47 @@ async function routeCommand(
         populateData as {
           metadata?: Record<string, unknown>;
           sections: Record<string, unknown>;
-        }
+        },
       );
       return result;
     }
 
-    case 'item': {
+    case "item": {
       // sidechain item <operation> <path> <section> [item] [--data '{...}']
       const operation = args[0];
       const nodePath = args[1];
       const sectionId = args[2];
 
-      if (
-        operation === undefined ||
-        nodePath === undefined ||
-        sectionId === undefined
-      ) {
-        throw new Error(
-          'Missing required arguments: operation, path, section-id'
-        );
+      if (operation === undefined || nodePath === undefined || sectionId === undefined) {
+        throw new Error("Missing required arguments: operation, path, section-id");
       }
 
       switch (operation) {
-        case 'get': {
+        case "get": {
           // sidechain item get <path> <section> <item>
-          const itemId = requireArg(args, 3, 'item-id');
+          const itemId = requireArg(args, 3, "item-id");
           const result = await store.item.get(nodePath, sectionId, itemId);
           return { ok: true, ...result };
         }
 
-        case 'add': {
+        case "add": {
           // sidechain item add <path> <section> --data '{...}'
-          const parsedData = parseJsonFlag(flags, 'data');
+          const parsedData = parseJsonFlag(flags, "data");
           const result = await store.item.add(nodePath, sectionId, parsedData);
           return result;
         }
 
-        case 'update': {
+        case "update": {
           // sidechain item update <path> <section> <item> --data '{...}'
-          const itemId = requireArg(args, 3, 'item-id');
-          const parsedData = parseJsonFlag(flags, 'data');
-          const result = await store.item.update(
-            nodePath,
-            sectionId,
-            itemId,
-            parsedData
-          );
+          const itemId = requireArg(args, 3, "item-id");
+          const parsedData = parseJsonFlag(flags, "data");
+          const result = await store.item.update(nodePath, sectionId, itemId, parsedData);
           return result;
         }
 
-        case 'remove': {
+        case "remove": {
           // sidechain item remove <path> <section> <item>
-          const itemId = requireArg(args, 3, 'item-id');
+          const itemId = requireArg(args, 3, "item-id");
           const result = await store.item.remove(nodePath, sectionId, itemId);
           return result;
         }
@@ -398,47 +368,47 @@ async function routeCommand(
       }
     }
 
-    case 'mounts': {
+    case "mounts": {
       // sidechain mounts
       const result = await store.mounts();
       return { ok: true, mounts: result };
     }
 
-    case 'info': {
+    case "info": {
       // sidechain info
       const result = await store.info();
       return { ok: true, ...result };
     }
 
-    case 'list-schemas': {
+    case "list-schemas": {
       // sidechain list-schemas
       const result = await store.listSchemas();
       return { ok: true, schemas: result };
     }
 
-    case 'get-schema': {
+    case "get-schema": {
       // sidechain get-schema <id>
-      const schemaId = requireArg(args, 0, 'schema-id');
+      const schemaId = requireArg(args, 0, "schema-id");
       const result = await store.getSchema(schemaId);
       return { ok: true, schema: result };
     }
 
-    case 'list-content-types': {
+    case "list-content-types": {
       // sidechain list-content-types
       const result = await store.listContentTypes();
       return { ok: true, contentTypes: result };
     }
 
-    case 'describe': {
+    case "describe": {
       // sidechain describe <schema-or-path>
-      const schemaOrPath = requireArg(args, 0, 'schema-or-path');
+      const schemaOrPath = requireArg(args, 0, "schema-or-path");
       const result = await store.describe(schemaOrPath);
       return { ok: true, ...result };
     }
 
-    case 'validate': {
+    case "validate": {
       // sidechain validate <path>
-      const nodePath = requireArg(args, 0, 'path');
+      const nodePath = requireArg(args, 0, "path");
       const result = await store.validate(nodePath);
       return { ok: true, ...result };
     }
@@ -456,10 +426,7 @@ async function main(): Promise<void> {
     const { command, args, flags } = parseArgs(process.argv);
 
     // Get config path from --config flag or default
-    const configPath =
-      typeof flags['config'] === 'string'
-        ? flags['config']
-        : DEFAULT_CONFIG_FILE;
+    const configPath = typeof flags["config"] === "string" ? flags["config"] : DEFAULT_CONFIG_FILE;
 
     // Load configuration
     const config = loadConfig(configPath);

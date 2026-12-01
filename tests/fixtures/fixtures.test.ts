@@ -3,7 +3,7 @@
  * This is a meta-test - validates the test infrastructure itself
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from "vitest";
 
 import {
   cleanupTestStore,
@@ -16,38 +16,36 @@ import {
   createTestPlanSchema,
   setupTestStore,
   setupTestStoreWithGroup,
-} from './index.js';
+} from "./index.js";
 
-describe('Test Fixtures', () => {
-  describe('Config Builders', () => {
-    it('creates minimal test config', () => {
-      const config = createTestConfig('/tmp/test');
+describe("Test Fixtures", () => {
+  describe("Config Builders", () => {
+    it("creates minimal test config", () => {
+      const config = createTestConfig("/tmp/test");
 
       expect(config.mounts.main).toBeDefined();
-      expect(config.mounts.main.path).toBe('/tmp/test/groups');
-      expect(config.groupSchemas['test-group']).toBeDefined();
-      expect(config.nodeSchemas['test-node']).toBeDefined();
+      expect(config.mounts.main.path).toBe("/tmp/test/groups");
+      expect(config.groupSchemas["test-group"]).toBeDefined();
+      expect(config.nodeSchemas["test-node"]).toBeDefined();
     });
 
-    it('creates config with metadata', () => {
-      const config = createTestConfigWithMetadata('/tmp/test');
+    it("creates config with metadata", () => {
+      const config = createTestConfigWithMetadata("/tmp/test");
 
-      expect(config.nodeSchemas['test-node'].metadata).toBeDefined();
-      expect(
-        config.nodeSchemas['test-node'].metadata?.fields.status
-      ).toBeDefined();
+      expect(config.nodeSchemas["test-node"].metadata).toBeDefined();
+      expect(config.nodeSchemas["test-node"].metadata?.fields.status).toBeDefined();
     });
 
-    it('creates config with plan schema', () => {
-      const config = createTestConfigWithPlan('/tmp/test');
+    it("creates config with plan schema", () => {
+      const config = createTestConfigWithPlan("/tmp/test");
 
-      expect(config.nodeSchemas['test-plan']).toBeDefined();
-      expect(config.nodeSchemas['test-plan'].sections?.dynamic).toBeDefined();
+      expect(config.nodeSchemas["test-plan"]).toBeDefined();
+      expect(config.nodeSchemas["test-plan"].sections?.dynamic).toBeDefined();
     });
 
-    it('creates node schemas', () => {
+    it("creates node schemas", () => {
       const minimal = createTestNodeSchema();
-      expect(minimal['schema-id']).toBe('test-node');
+      expect(minimal["schema-id"]).toBe("test-node");
 
       const withMetadata = createTestNodeSchemaWithMetadata();
       expect(withMetadata.metadata?.fields.status).toBeDefined();
@@ -57,8 +55,8 @@ describe('Test Fixtures', () => {
     });
   });
 
-  describe('Mock Store', () => {
-    it('creates mock store with all methods', () => {
+  describe("Mock Store", () => {
+    it("creates mock store with all methods", () => {
       const store = createMockStore();
 
       // Store operations
@@ -83,29 +81,29 @@ describe('Test Fixtures', () => {
       expect(vi.isMockFunction(store.listSchemas)).toBe(true);
     });
 
-    it('allows configuring mock returns', async () => {
+    it("allows configuring mock returns", async () => {
       const store = createMockStore();
 
       vi.mocked(store.exists).mockResolvedValue(true);
-      const result = await store.exists('test/path');
+      const result = await store.exists("test/path");
 
       expect(result).toBe(true);
-      expect(store.exists).toHaveBeenCalledWith('test/path');
+      expect(store.exists).toHaveBeenCalledWith("test/path");
     });
   });
 
-  describe('Store Setup Helpers', () => {
-    it('sets up and cleans up test store', async () => {
+  describe("Store Setup Helpers", () => {
+    it("sets up and cleans up test store", async () => {
       const setup = await setupTestStore();
 
       expect(setup.tempDir).toBeTruthy();
       expect(setup.store).toBeDefined();
-      expect(setup.groupsDir).toContain('groups');
+      expect(setup.groupsDir).toContain("groups");
 
       await cleanupTestStore(setup);
     });
 
-    it('sets up test store with group', async () => {
+    it("sets up test store with group", async () => {
       const setup = await setupTestStoreWithGroup();
 
       expect(setup.groupAddress).toBeTruthy();

@@ -26,7 +26,7 @@
  *
  * @public
  */
-export type { Sidechain } from './store.js';
+export type { Sidechain } from "./store.js";
 
 /**
  * Client - Name-to-address resolution layer
@@ -46,7 +46,7 @@ export type { Sidechain } from './store.js';
  *
  * @public
  */
-export type { Client } from './client.js';
+export type { Client } from "./client.js";
 
 // ============================================================================
 // STORE INTERFACE
@@ -67,7 +67,7 @@ export type { Client } from './client.js';
  *
  * @public
  */
-export type { Store } from '../types/store.js';
+export type { Store } from "../types/store.js";
 
 /**
  * Result - Standard result envelope
@@ -76,7 +76,7 @@ export type { Store } from '../types/store.js';
  *
  * @public
  */
-export type { Result } from '../types/store.js';
+export type { Result } from "../types/store.js";
 
 /**
  * NodeResponse - Complete node read response
@@ -85,7 +85,7 @@ export type { Result } from '../types/store.js';
  *
  * @public
  */
-export type { NodeResponse } from '../types/store.js';
+export type { NodeResponse } from "../types/store.js";
 
 /**
  * GroupEntry - Group listing entry
@@ -94,7 +94,7 @@ export type { NodeResponse } from '../types/store.js';
  *
  * @public
  */
-export type { GroupEntry } from '../types/store.js';
+export type { GroupEntry } from "../types/store.js";
 
 /**
  * GroupDescription - Detailed group information
@@ -103,7 +103,7 @@ export type { GroupEntry } from '../types/store.js';
  *
  * @public
  */
-export type { GroupDescription } from '../types/store.js';
+export type { GroupDescription } from "../types/store.js";
 
 /**
  * GroupResult - Group creation result
@@ -112,7 +112,7 @@ export type { GroupDescription } from '../types/store.js';
  *
  * @public
  */
-export type { GroupResult } from '../types/store.js';
+export type { GroupResult } from "../types/store.js";
 
 /**
  * GroupValidation - Group validation result
@@ -121,7 +121,7 @@ export type { GroupResult } from '../types/store.js';
  *
  * @public
  */
-export type { GroupValidation } from '../types/store.js';
+export type { GroupValidation } from "../types/store.js";
 
 /**
  * SlotEntry - Node slot entry
@@ -130,7 +130,7 @@ export type { GroupValidation } from '../types/store.js';
  *
  * @public
  */
-export type { SlotEntry } from '../types/store.js';
+export type { SlotEntry } from "../types/store.js";
 
 // ============================================================================
 // METADATA OPERATIONS
@@ -143,7 +143,7 @@ export type { SlotEntry } from '../types/store.js';
  *
  * @public
  */
-export type { MetaResult } from '../types/metadata.js';
+export type { MetaResult } from "../types/metadata.js";
 
 /**
  * MetaReadResult - Metadata read result
@@ -152,7 +152,7 @@ export type { MetaResult } from '../types/metadata.js';
  *
  * @public
  */
-export type { MetaReadResult } from '../types/metadata.js';
+export type { MetaReadResult } from "../types/metadata.js";
 
 /**
  * TokenOpts - Token options for writes
@@ -161,7 +161,7 @@ export type { MetaReadResult } from '../types/metadata.js';
  *
  * @public
  */
-export type { TokenOpts } from '../types/metadata.js';
+export type { TokenOpts } from "../types/metadata.js";
 
 // ============================================================================
 // SECTION OPERATIONS
@@ -174,7 +174,7 @@ export type { TokenOpts } from '../types/metadata.js';
  *
  * @public
  */
-export type { SectionResponse } from '../types/section.js';
+export type { SectionResponse } from "../types/section.js";
 
 /**
  * SectionSummary - Section summary for listings
@@ -183,7 +183,7 @@ export type { SectionResponse } from '../types/section.js';
  *
  * @public
  */
-export type { SectionSummary } from '../types/section.js';
+export type { SectionSummary } from "../types/section.js";
 
 /**
  * PopulateData - Bulk section population data
@@ -192,7 +192,7 @@ export type { SectionSummary } from '../types/section.js';
  *
  * @public
  */
-export type { PopulateData } from '../types/section.js';
+export type { PopulateData } from "../types/section.js";
 
 // ============================================================================
 // ITEM OPERATIONS
@@ -205,7 +205,7 @@ export type { PopulateData } from '../types/section.js';
  *
  * @public
  */
-export type { ItemOps } from '../types/item.js';
+export type { ItemOps } from "../types/item.js";
 
 /**
  * ItemResponse - Item read response
@@ -214,7 +214,7 @@ export type { ItemOps } from '../types/item.js';
  *
  * @public
  */
-export type { ItemResponse } from '../types/item.js';
+export type { ItemResponse } from "../types/item.js";
 
 /**
  * ItemAddResult - Item addition result
@@ -223,7 +223,7 @@ export type { ItemResponse } from '../types/item.js';
  *
  * @public
  */
-export type { ItemAddResult } from '../types/item.js';
+export type { ItemAddResult } from "../types/item.js";
 
 /**
  * ItemUpdateResult - Item update result
@@ -232,7 +232,7 @@ export type { ItemAddResult } from '../types/item.js';
  *
  * @public
  */
-export type { ItemUpdateResult } from '../types/item.js';
+export type { ItemUpdateResult } from "../types/item.js";
 
 /**
  * ItemRemoveResult - Item removal result
@@ -241,7 +241,7 @@ export type { ItemUpdateResult } from '../types/item.js';
  *
  * @public
  */
-export type { ItemRemoveResult } from '../types/item.js';
+export type { ItemRemoveResult } from "../types/item.js";
 
 // ============================================================================
 // SCHEMA TYPES
@@ -254,7 +254,7 @@ export type { ItemRemoveResult } from '../types/item.js';
  *
  * @public
  */
-export type { GroupSchema } from '../types/schema.js';
+export type { GroupSchema } from "../types/schema.js";
 
 /**
  * NodeSchema - Node schema definition
@@ -263,7 +263,7 @@ export type { GroupSchema } from '../types/schema.js';
  *
  * @public
  */
-export type { NodeSchema } from '../types/schema.js';
+export type { NodeSchema } from "../types/schema.js";
 
 /**
  * SlotDef - Slot definition within group schema
@@ -272,7 +272,7 @@ export type { NodeSchema } from '../types/schema.js';
  *
  * @public
  */
-export type { SlotDef } from '../types/schema.js';
+export type { SlotDef } from "../types/schema.js";
 
 /**
  * SectionDef - Section definition within node schema
@@ -281,7 +281,7 @@ export type { SlotDef } from '../types/schema.js';
  *
  * @public
  */
-export type { SectionDef } from '../types/schema.js';
+export type { SectionDef } from "../types/schema.js";
 
 /**
  * DynamicSectionDef - Dynamic section definition
@@ -290,7 +290,7 @@ export type { SectionDef } from '../types/schema.js';
  *
  * @public
  */
-export type { DynamicSectionDef } from '../types/schema.js';
+export type { DynamicSectionDef } from "../types/schema.js";
 
 /**
  * FieldDef - Metadata field definition
@@ -299,7 +299,7 @@ export type { DynamicSectionDef } from '../types/schema.js';
  *
  * @public
  */
-export type { FieldDef } from '../types/schema.js';
+export type { FieldDef } from "../types/schema.js";
 
 /**
  * SchemaDescription - Schema inspection result
@@ -308,7 +308,7 @@ export type { FieldDef } from '../types/schema.js';
  *
  * @public
  */
-export type { SchemaDescription } from '../types/schema.js';
+export type { SchemaDescription } from "../types/schema.js";
 
 /**
  * ValidationResult - Node validation result
@@ -317,7 +317,7 @@ export type { SchemaDescription } from '../types/schema.js';
  *
  * @public
  */
-export type { ValidationResult } from '../types/schema.js';
+export type { ValidationResult } from "../types/schema.js";
 
 // ============================================================================
 // CONFIGURATION TYPES
@@ -330,7 +330,7 @@ export type { ValidationResult } from '../types/schema.js';
  *
  * @public
  */
-export type { SidechainConfig } from '../types/config.js';
+export type { SidechainConfig } from "../types/config.js";
 
 /**
  * MountDef - Mount configuration
@@ -339,7 +339,7 @@ export type { SidechainConfig } from '../types/config.js';
  *
  * @public
  */
-export type { MountDef } from '../types/config.js';
+export type { MountDef } from "../types/config.js";
 
 // ============================================================================
 // CONTROL PLANE TYPES
@@ -352,7 +352,7 @@ export type { MountDef } from '../types/config.js';
  *
  * @public
  */
-export type { ControlPlane } from '../types/control-plane.js';
+export type { ControlPlane } from "../types/control-plane.js";
 
 /**
  * StoreInfo - Store metadata
@@ -361,7 +361,7 @@ export type { ControlPlane } from '../types/control-plane.js';
  *
  * @public
  */
-export type { StoreInfo } from '../types/control-plane.js';
+export type { StoreInfo } from "../types/control-plane.js";
 
 /**
  * MountEntry - Mount registry entry
@@ -370,7 +370,7 @@ export type { StoreInfo } from '../types/control-plane.js';
  *
  * @public
  */
-export type { MountEntry } from '../types/control-plane.js';
+export type { MountEntry } from "../types/control-plane.js";
 
 /**
  * ContentTypeEntry - Content type registry entry
@@ -379,7 +379,7 @@ export type { MountEntry } from '../types/control-plane.js';
  *
  * @public
  */
-export type { ContentTypeEntry } from '../types/control-plane.js';
+export type { ContentTypeEntry } from "../types/control-plane.js";
 
 // ============================================================================
 // CLIENT TYPES
@@ -392,7 +392,7 @@ export type { ContentTypeEntry } from '../types/control-plane.js';
  *
  * @public
  */
-export type { MappingEntry } from './client.js';
+export type { MappingEntry } from "./client.js";
 
 /**
  * MappingFile - Mapping file format
@@ -401,7 +401,7 @@ export type { MappingEntry } from './client.js';
  *
  * @public
  */
-export type { MappingFile } from './client.js';
+export type { MappingFile } from "./client.js";
 
 // ============================================================================
 // ERROR CLASSES
@@ -414,7 +414,7 @@ export type { MappingFile } from './client.js';
  *
  * @public
  */
-export type { SidechainError } from './errors.js';
+export type { SidechainError } from "./errors.js";
 
 /**
  * NotFoundError - Resource not found
@@ -423,7 +423,7 @@ export type { SidechainError } from './errors.js';
  *
  * @public
  */
-export type { NotFoundError } from './errors.js';
+export type { NotFoundError } from "./errors.js";
 
 /**
  * ValidationError - Schema validation failure
@@ -432,7 +432,7 @@ export type { NotFoundError } from './errors.js';
  *
  * @public
  */
-export type { ValidationError } from './errors.js';
+export type { ValidationError } from "./errors.js";
 
 /**
  * SchemaNotFoundError - Schema not registered
@@ -441,7 +441,7 @@ export type { ValidationError } from './errors.js';
  *
  * @public
  */
-export type { SchemaNotFoundError } from './errors.js';
+export type { SchemaNotFoundError } from "./errors.js";
 
 /**
  * InvalidSchemaError - Malformed schema definition
@@ -450,7 +450,7 @@ export type { SchemaNotFoundError } from './errors.js';
  *
  * @public
  */
-export type { InvalidSchemaError } from './errors.js';
+export type { InvalidSchemaError } from "./errors.js";
 
 /**
  * StaleTokenError - Optimistic concurrency conflict
@@ -460,7 +460,7 @@ export type { InvalidSchemaError } from './errors.js';
  *
  * @public
  */
-export type { StaleTokenError } from './errors.js';
+export type { StaleTokenError } from "./errors.js";
 
 /**
  * PatternMismatchError - Dynamic section pattern mismatch
@@ -469,7 +469,7 @@ export type { StaleTokenError } from './errors.js';
  *
  * @public
  */
-export type { PatternMismatchError } from './errors.js';
+export type { PatternMismatchError } from "./errors.js";
 
 /**
  * SectionNotFoundError - Section not found
@@ -478,7 +478,7 @@ export type { PatternMismatchError } from './errors.js';
  *
  * @public
  */
-export type { SectionNotFoundError } from './errors.js';
+export type { SectionNotFoundError } from "./errors.js";
 
 /**
  * NameNotFoundError - Name mapping not found
@@ -487,7 +487,7 @@ export type { SectionNotFoundError } from './errors.js';
  *
  * @public
  */
-export type { NameNotFoundError } from './errors.js';
+export type { NameNotFoundError } from "./errors.js";
 
 /**
  * MappingError - Mapping file error
@@ -496,7 +496,7 @@ export type { NameNotFoundError } from './errors.js';
  *
  * @public
  */
-export type { MappingError } from './errors.js';
+export type { MappingError } from "./errors.js";
 
 // ============================================================================
 // ADVANCED / INTERNAL EXPORTS
@@ -510,7 +510,7 @@ export type { MappingError } from './errors.js';
  *
  * @internal
  */
-export type { ParsedPath } from './addressing.js';
+export type { ParsedPath } from "./addressing.js";
 
 /**
  * [INTERNAL] parsePath - Parse hierarchical path
@@ -520,7 +520,7 @@ export type { ParsedPath } from './addressing.js';
  *
  * @internal
  */
-export { parsePath } from './addressing.js';
+export { parsePath } from "./addressing.js";
 
 /**
  * [INTERNAL] slugify - Convert text to URL-safe slug
@@ -530,7 +530,7 @@ export { parsePath } from './addressing.js';
  *
  * @internal
  */
-export { slugify } from './addressing.js';
+export { slugify } from "./addressing.js";
 
 /**
  * [INTERNAL] AddressResolver - Address resolution interface
@@ -540,7 +540,7 @@ export { slugify } from './addressing.js';
  *
  * @internal
  */
-export type { AddressResolver } from './addressing.js';
+export type { AddressResolver } from "./addressing.js";
 
 /**
  * [INTERNAL] InMemoryAddressResolver - Test address resolver
@@ -550,7 +550,7 @@ export type { AddressResolver } from './addressing.js';
  *
  * @internal
  */
-export { InMemoryAddressResolver } from './addressing.js';
+export { InMemoryAddressResolver } from "./addressing.js";
 
 /**
  * [INTERNAL] isValidGroupAddress - Validate group address format
@@ -560,7 +560,7 @@ export { InMemoryAddressResolver } from './addressing.js';
  *
  * @internal
  */
-export { isValidGroupAddress } from './addressing.js';
+export { isValidGroupAddress } from "./addressing.js";
 
 /**
  * [INTERNAL] generateGroupAddress - Generate cryptographic group address
@@ -570,7 +570,7 @@ export { isValidGroupAddress } from './addressing.js';
  *
  * @internal
  */
-export { generateGroupAddress } from './addressing.js';
+export { generateGroupAddress } from "./addressing.js";
 
 /**
  * [INTERNAL] SchemaRegistry - Schema storage and validation
@@ -580,7 +580,7 @@ export { generateGroupAddress } from './addressing.js';
  *
  * @internal
  */
-export { SchemaRegistry } from './schema.js';
+export { SchemaRegistry } from "./schema.js";
 
 /**
  * [INTERNAL] validateMetadataField - Field-level metadata validation
@@ -590,7 +590,7 @@ export { SchemaRegistry } from './schema.js';
  *
  * @internal
  */
-export { validateMetadataField } from './schema.js';
+export { validateMetadataField } from "./schema.js";
 
 /**
  * [INTERNAL] validateMetadata - Node metadata validation
@@ -600,7 +600,7 @@ export { validateMetadataField } from './schema.js';
  *
  * @internal
  */
-export { validateMetadata } from './schema.js';
+export { validateMetadata } from "./schema.js";
 
 /**
  * [INTERNAL] matchDynamicPattern - Pattern matching for dynamic sections
@@ -610,7 +610,7 @@ export { validateMetadata } from './schema.js';
  *
  * @internal
  */
-export { matchDynamicPattern } from './schema.js';
+export { matchDynamicPattern } from "./schema.js";
 
 /**
  * [INTERNAL] validateDynamicSectionId - Validate against pattern
@@ -620,7 +620,7 @@ export { matchDynamicPattern } from './schema.js';
  *
  * @internal
  */
-export { validateDynamicSectionId } from './schema.js';
+export { validateDynamicSectionId } from "./schema.js";
 
 /**
  * [INTERNAL] validateDynamicSectionMin - Validate minimum count
@@ -630,7 +630,7 @@ export { validateDynamicSectionId } from './schema.js';
  *
  * @internal
  */
-export { validateDynamicSectionMin } from './schema.js';
+export { validateDynamicSectionMin } from "./schema.js";
 
 /**
  * [INTERNAL] checkSchemaDrift - Detect schema version mismatch
@@ -640,7 +640,7 @@ export { validateDynamicSectionMin } from './schema.js';
  *
  * @internal
  */
-export { checkSchemaDrift } from './schema.js';
+export { checkSchemaDrift } from "./schema.js";
 
 /**
  * [INTERNAL] TokenMode - Token enforcement mode
@@ -650,7 +650,7 @@ export { checkSchemaDrift } from './schema.js';
  *
  * @internal
  */
-export type { TokenMode } from './tokens.js';
+export type { TokenMode } from "./tokens.js";
 
 /**
  * [INTERNAL] generateNodeToken - Generate node-scoped token
@@ -660,7 +660,7 @@ export type { TokenMode } from './tokens.js';
  *
  * @internal
  */
-export { generateNodeToken } from './tokens.js';
+export { generateNodeToken } from "./tokens.js";
 
 /**
  * [INTERNAL] generateSectionToken - Generate section-scoped token
@@ -670,7 +670,7 @@ export { generateNodeToken } from './tokens.js';
  *
  * @internal
  */
-export { generateSectionToken } from './tokens.js';
+export { generateSectionToken } from "./tokens.js";
 
 /**
  * [INTERNAL] validateToken - Validate token against content
@@ -680,7 +680,7 @@ export { generateSectionToken } from './tokens.js';
  *
  * @internal
  */
-export { validateToken } from './tokens.js';
+export { validateToken } from "./tokens.js";
 
 /**
  * [INTERNAL] generateSalt - Generate random token salt
@@ -690,7 +690,7 @@ export { validateToken } from './tokens.js';
  *
  * @internal
  */
-export { generateSalt } from './tokens.js';
+export { generateSalt } from "./tokens.js";
 
 // ============================================================================
 // USAGE GUIDELINES

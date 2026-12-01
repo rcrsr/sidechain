@@ -3,11 +3,10 @@
  * Replaces duplicated mock implementations in cli.test.ts and routing.test.ts
  */
 
-import { vi } from 'vitest';
+import { vi } from "vitest";
 
-import type { ControlPlane } from '../../src/types/control-plane.js';
-import type { ItemOps } from '../../src/types/item.js';
-import type { Store } from '../../src/types/store.js';
+import type { ControlPlane } from "../../src/types/control-plane.js";
+import type { Store } from "../../src/types/store.js";
 
 /**
  * Create a mock Store with all operations stubbed via vitest
@@ -49,7 +48,7 @@ export function createMockStore(): Store & ControlPlane {
       add: vi.fn(),
       update: vi.fn(),
       remove: vi.fn(),
-    } as unknown as ItemOps,
+    },
 
     // ControlPlane operations
     mounts: vi.fn(),

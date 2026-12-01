@@ -36,9 +36,7 @@ export interface MetadataOps {
   /**
    * Read all metadata fields with token
    */
-  meta(
-    path: string
-  ): Promise<{ metadata: Record<string, unknown>; token: string }>;
+  meta(path: string): Promise<{ metadata: Record<string, unknown>; token: string }>;
 
   /**
    * Read a single metadata field with token
@@ -48,19 +46,10 @@ export interface MetadataOps {
   /**
    * Set all metadata fields with optional token
    */
-  setMeta(
-    path: string,
-    metadata: Record<string, unknown>,
-    opts?: TokenOpts
-  ): Promise<MetaResult>;
+  setMeta(path: string, metadata: Record<string, unknown>, opts?: TokenOpts): Promise<MetaResult>;
 
   /**
    * Set a single metadata field with optional token
    */
-  setMeta(
-    path: string,
-    field: string,
-    value: unknown,
-    opts?: TokenOpts
-  ): Promise<MetaResult>;
+  setMeta(path: string, field: string, value: unknown, opts?: TokenOpts): Promise<MetaResult>;
 }

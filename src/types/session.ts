@@ -3,7 +3,7 @@
  * Extends Store interface with close() method for resource cleanup
  */
 
-import type { Store } from './store.js';
+import type { Store } from "./store.js";
 
 /**
  * Session extends Store with session lifecycle management

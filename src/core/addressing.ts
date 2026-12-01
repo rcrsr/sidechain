@@ -3,8 +3,10 @@
  * Handles hierarchical addressing: <group>/<slot>/<section>/<item>
  */
 
-import { GROUP_ADDRESS_PREFIX } from '../shared/constants.js';
-import { NameNotFoundError } from './errors.js';
+import { createHash } from "node:crypto";
+
+import { GROUP_ADDRESS_PREFIX } from "../shared/constants.js";
+import { NameNotFoundError } from "./errors.js";
 
 /**
  * Parsed path components
@@ -25,11 +27,11 @@ export interface ParsedPath {
  */
 export function parsePath(path: string): ParsedPath {
   // Validate against path traversal attacks
-  if (path.includes('..')) {
-    throw new Error('Path traversal not allowed');
+  if (path.includes("..")) {
+    throw new Error("Path traversal not allowed");
   }
 
-  const parts = path.split('/').filter((p) => p.length > 0);
+  const parts = path.split("/").filter((p) => p.length > 0);
   const result: ParsedPath = { isMeta: false };
 
   if (parts.length === 0) {
@@ -55,7 +57,7 @@ export function parsePath(path: string): ParsedPath {
   }
 
   // Check for @meta path
-  if (parts[2] === '@meta') {
+  if (parts[2] === "@meta") {
     result.isMeta = true;
     const field = parts[3];
     if (parts.length > 3 && field) {
@@ -89,10 +91,10 @@ export function slugify(text: string): string {
   return text
     .toLowerCase()
     .trim()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '');
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 /**
@@ -114,9 +116,7 @@ export class InMemoryAddressResolver implements AddressResolver {
   resolve(friendlyName: string): Promise<string> {
     const address = this.mappings.get(friendlyName);
     if (!address) {
-      throw new NameNotFoundError(
-        `No address mapping found for name: ${friendlyName}`
-      );
+      throw new NameNotFoundError(`No address mapping found for name: ${friendlyName}`);
     }
     return Promise.resolve(address);
   }
@@ -131,13 +131,17 @@ export class InMemoryAddressResolver implements AddressResolver {
   }
 }
 
+/** Accepts legacy 1-16 hex digit addresses and current 64 hex digit (sha256) addresses. */
+const GROUP_ADDRESS_PATTERN = new RegExp(
+  `^${GROUP_ADDRESS_PREFIX}(?:[a-f0-9]{1,16}|[a-f0-9]{64})$`,
+);
+
 /**
  * Validate that a string is a valid group address
  * Format: sc_g_<hex-hash>
  */
 export function isValidGroupAddress(address: string): boolean {
-  const pattern = new RegExp(`^${GROUP_ADDRESS_PREFIX}[a-f0-9]+$`);
-  return pattern.test(address);
+  return GROUP_ADDRESS_PATTERN.test(address);
 }
 
 /**
@@ -145,14 +149,6 @@ export function isValidGroupAddress(address: string): boolean {
  * Format: sc_g_<hex-hash>
  */
 export function generateGroupAddress(schemaId: string, salt: string): string {
-  // Simple implementation - in production would use crypto.createHash
-  const combined = `${schemaId}-${salt}`;
-  let hash = 0;
-  for (let i = 0; i < combined.length; i++) {
-    const char = combined.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash;
-  }
-  const hex = Math.abs(hash).toString(16).padStart(16, '0');
+  const hex = createHash("sha256").update(`${schemaId}-${salt}`).digest("hex");
   return `${GROUP_ADDRESS_PREFIX}${hex}`;
 }

@@ -1,0 +1,19 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["unicorn", "typescript", "oxc", "import"],
+  "categories": { "correctness": "error", "suspicious": "warn" },
+  "options": { "typeAware": true, "reportUnusedDisableDirectives": "error" },
+  "rules": {
+    "max-lines": ["error", { "max": 1000, "skipBlankLines": true, "skipComments": true }]
+  },
+  "overrides": [
+    {
+      "files": ["tests/**/*.ts"],
+      "rules": {
+        // 336 findings, all vi.mocked(obj.method) / expect(obj.method) on Vitest mocks.
+        "typescript/unbound-method": "off"
+      }
+    }
+  ],
+  "ignorePatterns": ["**/generated/**", "**/dist/**", "coverage/**", "example/**"]
+}

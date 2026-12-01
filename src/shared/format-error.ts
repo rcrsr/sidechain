@@ -16,7 +16,7 @@ import {
   SectionNotFoundError,
   StaleTokenError,
   ValidationError,
-} from '../core/errors.js';
+} from "../core/errors.js";
 
 /**
  * Error result interface with optional fields per error type
@@ -48,7 +48,7 @@ export function formatError(error: unknown): ErrorResult {
     // EC-16: ValidationError -> VALIDATION_ERROR, include path, optionally schema
     errorResult = {
       ok: false,
-      error: 'VALIDATION_ERROR',
+      error: "VALIDATION_ERROR",
       path: error.path,
       message: error.message,
     };
@@ -59,7 +59,7 @@ export function formatError(error: unknown): ErrorResult {
     // EC-17: NotFoundError -> NOT_FOUND, include path
     errorResult = {
       ok: false,
-      error: 'NOT_FOUND',
+      error: "NOT_FOUND",
       path: error.path,
       message: error.message,
     };
@@ -67,7 +67,7 @@ export function formatError(error: unknown): ErrorResult {
     // EC-18: SectionNotFoundError -> SECTION_NOT_FOUND, include path
     errorResult = {
       ok: false,
-      error: 'SECTION_NOT_FOUND',
+      error: "SECTION_NOT_FOUND",
       path: error.path,
       message: error.message,
     };
@@ -75,7 +75,7 @@ export function formatError(error: unknown): ErrorResult {
     // EC-19: StaleTokenError -> STALE_TOKEN, include path, current, token
     errorResult = {
       ok: false,
-      error: 'STALE_TOKEN',
+      error: "STALE_TOKEN",
       path: error.path,
       message: error.message,
       current: error.current,
@@ -85,7 +85,7 @@ export function formatError(error: unknown): ErrorResult {
     // EC-20: PatternMismatchError -> PATTERN_MISMATCH, include path, pattern
     errorResult = {
       ok: false,
-      error: 'PATTERN_MISMATCH',
+      error: "PATTERN_MISMATCH",
       path: error.path,
       pattern: error.pattern,
       message: error.message,
@@ -94,7 +94,7 @@ export function formatError(error: unknown): ErrorResult {
     // EC-21: SchemaNotFoundError -> SCHEMA_NOT_FOUND, include schema
     errorResult = {
       ok: false,
-      error: 'SCHEMA_NOT_FOUND',
+      error: "SCHEMA_NOT_FOUND",
       schema: error.schema,
       message: error.message,
     };
@@ -102,7 +102,7 @@ export function formatError(error: unknown): ErrorResult {
     // EC-22: InvalidSchemaError -> INVALID_SCHEMA, optionally details
     errorResult = {
       ok: false,
-      error: 'INVALID_SCHEMA',
+      error: "INVALID_SCHEMA",
       message: error.message,
     };
     if (error.details !== undefined) {
@@ -112,29 +112,37 @@ export function formatError(error: unknown): ErrorResult {
     // EC-23: NameNotFoundError -> NAME_NOT_FOUND
     errorResult = {
       ok: false,
-      error: 'NAME_NOT_FOUND',
+      error: "NAME_NOT_FOUND",
       message: error.message,
     };
   } else if (error instanceof MappingError) {
     // EC-24: MappingError -> MAPPING_ERROR
     errorResult = {
       ok: false,
-      error: 'MAPPING_ERROR',
+      error: "MAPPING_ERROR",
       message: error.message,
     };
   } else if (error instanceof Error) {
-    // EC-25: Generic Error -> INTERNAL_ERROR
-    errorResult = {
-      ok: false,
-      error: 'INTERNAL_ERROR',
-      message: error.message,
-    };
+    // Node errno errors (fs) and SyntaxErrors (JSON parse) can embed absolute
+    // paths or stored content, so they get generic messages. Plain Errors carry
+    // intentional usage messages and pass through.
+    const code = (error as NodeJS.ErrnoException).code;
+    if (typeof code === "string") {
+      errorResult =
+        code === "ENOENT"
+          ? { ok: false, error: "NOT_FOUND", message: "Resource not found" }
+          : { ok: false, error: "INTERNAL_ERROR", message: "Internal error" };
+    } else if (error instanceof SyntaxError) {
+      errorResult = { ok: false, error: "INTERNAL_ERROR", message: "Malformed stored data" };
+    } else {
+      errorResult = { ok: false, error: "INTERNAL_ERROR", message: error.message };
+    }
   } else {
     // EC-26: Non-Error value -> INTERNAL_ERROR, message='An unknown error occurred'
     errorResult = {
       ok: false,
-      error: 'INTERNAL_ERROR',
-      message: 'An unknown error occurred',
+      error: "INTERNAL_ERROR",
+      message: "An unknown error occurred",
     };
   }
 

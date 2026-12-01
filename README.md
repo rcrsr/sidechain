@@ -23,11 +23,11 @@ LLM applications that persist state across sessions reinvent the same primitives
 ## Quick Start
 
 ```typescript
-import { Sidechain } from '@rcrsr/sidechain';
+import { Sidechain } from "@rcrsr/sidechain";
 
 const store = await Sidechain.open({
   mounts: {
-    projects: { path: './data/projects', groupSchema: 'project' },
+    projects: { path: "./data/projects", groupSchema: "project" },
   },
   groupSchemas: {
     project: projectGroupSchema,
@@ -39,21 +39,19 @@ const store = await Sidechain.open({
 });
 
 // Create a group — materializes all slots with defaults
-await store.createGroup('user-auth');
+await store.createGroup("user-auth");
 
 // Describe a schema — LLM learns what to write
-await store.describe('requirements');
+await store.describe("requirements");
 
 // Populate a slot in one call
-await store.populate('user-auth/requirements', {
-  metadata: { status: 'draft' },
-  sections: [
-    { id: 'overview', content: 'Email/password authentication system.' },
-  ],
+await store.populate("user-auth/requirements", {
+  metadata: { status: "draft" },
+  sections: [{ id: "overview", content: "Email/password authentication system." }],
 });
 
 // Read content back
-const node = await store.get('user-auth/requirements');
+const node = await store.get("user-auth/requirements");
 ```
 
 ## CLI
@@ -169,7 +167,8 @@ No hidden metadata directories. Git diffs are meaningful. Files work without sid
 
 ## Requirements
 
-- Node.js >= 18.0.0
+- Node.js >= 18.0.0 to run
+- Node.js >= 22.12.0 to develop (the test and lint toolchain requires it)
 
 ## License
 

@@ -3,15 +3,15 @@
  * Reduces duplication of schema and config definitions across test files
  */
 
-import type { SidechainConfig } from '../../src/types/config.js';
-import type { GroupSchema, NodeSchema } from '../../src/types/schema.js';
+import type { SidechainConfig } from "../../src/types/config.js";
+import type { GroupSchema, NodeSchema } from "../../src/types/schema.js";
 
 /**
  * Create a minimal node schema for testing
  */
 export function createTestNodeSchema(): NodeSchema {
   return {
-    'schema-id': 'test-node',
+    "schema-id": "test-node",
   };
 }
 
@@ -20,36 +20,36 @@ export function createTestNodeSchema(): NodeSchema {
  */
 export function createTestNodeSchemaWithMetadata(): NodeSchema {
   return {
-    'schema-id': 'test-node',
+    "schema-id": "test-node",
     metadata: {
       fields: {
         status: {
-          type: 'enum',
-          values: ['draft', 'in-progress', 'completed'],
+          type: "enum",
+          values: ["draft", "in-progress", "completed"],
           required: true,
-          description: 'Current status of the node',
+          description: "Current status of the node",
         },
         priority: {
-          type: 'enum',
-          values: ['low', 'medium', 'high'],
-          description: 'Priority level',
+          type: "enum",
+          values: ["low", "medium", "high"],
+          description: "Priority level",
         },
         assignee: {
-          type: 'string',
-          description: 'Assigned person',
+          type: "string",
+          description: "Assigned person",
         },
         dueDate: {
-          type: 'date',
-          description: 'Due date in YYYY-MM-DD format',
+          type: "date",
+          description: "Due date in YYYY-MM-DD format",
         },
         tags: {
-          type: 'string[]',
-          description: 'Tags for categorization',
+          type: "string[]",
+          description: "Tags for categorization",
         },
       },
     },
     sections: {
-      required: [{ id: 'overview', type: 'text' }],
+      required: [{ id: "overview", type: "text" }],
     },
   };
 }
@@ -59,25 +59,25 @@ export function createTestNodeSchemaWithMetadata(): NodeSchema {
  */
 export function createTestPlanSchema(): NodeSchema {
   return {
-    'schema-id': 'test-plan',
+    "schema-id": "test-plan",
     metadata: {
       fields: {
         status: {
-          type: 'enum',
-          values: ['draft', 'locked'],
+          type: "enum",
+          values: ["draft", "locked"],
           required: true,
-          description: 'Plan status',
+          description: "Plan status",
         },
         blocks: {
-          type: 'string[]',
-          description: 'Dependency paths',
+          type: "string[]",
+          description: "Dependency paths",
         },
       },
     },
     sections: {
-      required: [{ id: 'overview', type: 'text' }],
-      optional: [{ id: 'notes', type: 'text' }],
-      dynamic: [{ 'id-pattern': 'phase-{n}', type: 'task-list', min: 1 }],
+      required: [{ id: "overview", type: "text" }],
+      optional: [{ id: "notes", type: "text" }],
+      dynamic: [{ "id-pattern": "phase-{n}", type: "task-list", min: 1 }],
     },
   };
 }
@@ -85,11 +85,9 @@ export function createTestPlanSchema(): NodeSchema {
 /**
  * Create a test group schema
  */
-export function createTestGroupSchema(
-  slots: Array<{ id: string; schema: string }>
-): GroupSchema {
+export function createTestGroupSchema(slots: Array<{ id: string; schema: string }>): GroupSchema {
   return {
-    'schema-id': 'test-group',
+    "schema-id": "test-group",
     slots,
   };
 }
@@ -106,13 +104,13 @@ export function createTestConfig(
     nodeSchemaId?: string;
     slots?: Array<{ id: string; schema: string }>;
     nodeSchema?: NodeSchema;
-  } = {}
+  } = {},
 ): SidechainConfig {
-  const groupSchemaId = options.groupSchemaId ?? 'test-group';
-  const nodeSchemaId = options.nodeSchemaId ?? 'test-node';
+  const groupSchemaId = options.groupSchemaId ?? "test-group";
+  const nodeSchemaId = options.nodeSchemaId ?? "test-node";
   const slots = options.slots ?? [
-    { id: 'requirements', schema: nodeSchemaId },
-    { id: 'plan', schema: nodeSchemaId },
+    { id: "requirements", schema: nodeSchemaId },
+    { id: "plan", schema: nodeSchemaId },
   ];
   const nodeSchema = options.nodeSchema ?? createTestNodeSchema();
 
@@ -125,14 +123,14 @@ export function createTestConfig(
     },
     groupSchemas: {
       [groupSchemaId]: {
-        'schema-id': groupSchemaId,
+        "schema-id": groupSchemaId,
         slots,
       },
     },
     nodeSchemas: {
       [nodeSchemaId]: {
         ...nodeSchema,
-        'schema-id': nodeSchemaId,
+        "schema-id": nodeSchemaId,
       },
     },
   };
@@ -152,8 +150,8 @@ export function createTestConfigWithMetadata(tempDir: string): SidechainConfig {
  */
 export function createTestConfigWithPlan(tempDir: string): SidechainConfig {
   return createTestConfig(tempDir, {
-    nodeSchemaId: 'test-plan',
-    slots: [{ id: 'plan', schema: 'test-plan' }],
+    nodeSchemaId: "test-plan",
+    slots: [{ id: "plan", schema: "test-plan" }],
     nodeSchema: createTestPlanSchema(),
   });
 }
@@ -163,7 +161,7 @@ export function createTestConfigWithPlan(tempDir: string): SidechainConfig {
  */
 export function createTestConfigMultiSchema(
   tempDir: string,
-  schemas: Record<string, NodeSchema>
+  schemas: Record<string, NodeSchema>,
 ): SidechainConfig {
   const slots = Object.keys(schemas).map((schemaId) => ({
     id: schemaId,
@@ -174,12 +172,12 @@ export function createTestConfigMultiSchema(
     mounts: {
       main: {
         path: `${tempDir}/groups`,
-        groupSchema: 'test-group',
+        groupSchema: "test-group",
       },
     },
     groupSchemas: {
-      'test-group': {
-        'schema-id': 'test-group',
+      "test-group": {
+        "schema-id": "test-group",
         slots,
       },
     },
