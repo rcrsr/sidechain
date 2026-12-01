@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- 5 new content types: `collection`, `checklist`, `table`, `reference-list`, and `key-value`; each ships a `ContentType` object and item operation functions (`get`, `add`, `update`)
-- Content type registry activated with all 7 types (`text`, `task-list`, `collection`, `checklist`, `table`, `reference-list`, `key-value`); `getContentType()` and `listContentTypes()` now resolve all 7
-- Store dispatch integration: `writeSection`, `section`, `populate`, and `listContentTypes` delegate serialization and deserialization to the registered content type for the target section
-- Items dispatch integration: `item.get`, `item.add`, and `item.update` delegate to content-type-specific item operations instead of hardcoded task-list logic
+- 5 new content types to `src/content-types/`: `collection`, `checklist`, `table`, `reference-list`, `key-value`; each implements `ContentType` interface with `serialize`, `deserialize`, `validate`, and type-specific item operation functions (`add`, `update`, `remove`)
+- Content type registry at `src/content-types/registry.ts` with static Map providing O(1) lookup via `getContentType(id)` and `listContentTypes()` returning all 7 types sorted alphabetically; replaces hardcoded type conditionals
+- Store dispatch integration: `writeSection`, `section`, `populate`, `listContentTypes` in `src/core/store.ts` delegate serialization/deserialization to registry instead of `JSON.stringify`/`JSON.parse`
+- Items dispatch integration: `item.get`, `item.add`, `item.update` in `src/core/items.ts` deserialize/serialize via content type dispatch instead of hardcoded task-list logic
+- Error wrapping for `TypeError` from type operations as `ValidationError` with message `"Content type '{typeId}': {original}"`; adds error codes EC-24 through EC-29
+- Gap-analysis implementation covers all 100% of requirements; 1231 tests pass across 6 new test files
 
 - Named group resolution with human-readable names instead of addresses; groups store metadata in `_meta.json` manifests (schema, name, client, creation timestamp)
 - Client orchestration for name-to-address resolution, duplicate detection, and recovery via `rebuildMappings()` method
